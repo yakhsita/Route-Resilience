@@ -4,15 +4,111 @@
   "results": [
     {
       "edge": [
+        7479071341,
         245613696,
-        1617742453,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
+      "lost_journeys": 1,
+      "connectivity_loss_percent": 1.0,
+      "total_extra_metres": 8860.65,
+      "average_detour_percent": 5.76
+    },
+    {
+      "edge": [
+        3399683430,
+        6017833816,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 1,
+      "connectivity_loss_percent": 1.0,
+      "total_extra_metres": 2761.25,
+      "average_detour_percent": 1.05
+    },
+    {
+      "edge": [
+        6017833813,
+        303931703,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 1,
+      "connectivity_loss_percent": 1.0,
+      "total_extra_metres": 2406.69,
+      "average_detour_percent": 0.85
+    },
+    {
+      "edge": [
+        1391210496,
+        1391210502,
+        0
+      ],
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 1299.74,
-      "average_detour_percent": 2.42
+      "total_extra_metres": 10267.59,
+      "average_detour_percent": 5.65
+    },
+    {
+      "edge": [
+        1391210501,
+        1391210514,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 10267.59,
+      "average_detour_percent": 5.65
+    },
+    {
+      "edge": [
+        1391210502,
+        1391210508,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 10267.59,
+      "average_detour_percent": 5.65
+    },
+    {
+      "edge": [
+        1391210508,
+        10862212866,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 10267.59,
+      "average_detour_percent": 5.65
+    },
+    {
+      "edge": [
+        1391210514,
+        1391210496,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 10267.59,
+      "average_detour_percent": 5.65
+    },
+    {
+      "edge": [
+        10862212866,
+        11493846394,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 10267.59,
+      "average_detour_percent": 5.65
     },
     {
       "edge": [
@@ -20,71 +116,95 @@
         1391210501,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 1260.57,
-      "average_detour_percent": 3.29
+      "total_extra_metres": 9132.45,
+      "average_detour_percent": 4.77
     },
     {
       "edge": [
-        303931703,
-        7263010437,
+        1391210496,
+        1391210514,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 1008.55,
-      "average_detour_percent": 1.78
+      "total_extra_metres": 5084.88,
+      "average_detour_percent": 2.91
     },
     {
       "edge": [
-        260911861,
-        11809900885,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 948.93,
-      "average_detour_percent": 1.76
-    },
-    {
-      "edge": [
+        1391210501,
         61746203,
-        669247515,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 936.32,
-      "average_detour_percent": 1.69
+      "total_extra_metres": 5084.88,
+      "average_detour_percent": 2.91
     },
     {
       "edge": [
-        245613696,
-        10043935988,
+        1391210502,
+        1391210496,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 871.24,
-      "average_detour_percent": 3.41
+      "total_extra_metres": 5084.88,
+      "average_detour_percent": 2.91
     },
     {
       "edge": [
-        263227126,
-        1469644231,
+        1391210508,
+        1391210502,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 546.16,
-      "average_detour_percent": 0.86
+      "total_extra_metres": 5084.88,
+      "average_detour_percent": 2.91
+    },
+    {
+      "edge": [
+        1391210514,
+        1391210501,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 5084.88,
+      "average_detour_percent": 2.91
+    },
+    {
+      "edge": [
+        6017833816,
+        6017833813,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 4824.89,
+      "average_detour_percent": 1.8
+    },
+    {
+      "edge": [
+        10068956864,
+        306835061,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 4769.78,
+      "average_detour_percent": 2.38
     },
     {
       "edge": [
@@ -92,275 +212,395 @@
         3740957813,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 510.53,
-      "average_detour_percent": 0.8
+      "total_extra_metres": 3952.01,
+      "average_detour_percent": 1.95
     },
     {
       "edge": [
-        17327139,
-        14206154055,
+        669247515,
+        61746203,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 393.23,
-      "average_detour_percent": 1.13
+      "total_extra_metres": 3438.38,
+      "average_detour_percent": 1.72
     },
     {
       "edge": [
-        61746221,
-        10068956864,
+        669247516,
+        669247515,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 335.54,
-      "average_detour_percent": 0.51
+      "total_extra_metres": 3438.38,
+      "average_detour_percent": 1.72
     },
     {
       "edge": [
-        260729388,
-        3452278572,
+        2327191379,
+        3157767883,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 316.41,
-      "average_detour_percent": 0.49
+      "total_extra_metres": 3438.38,
+      "average_detour_percent": 1.72
     },
     {
       "edge": [
-        260729385,
-        7265495340,
+        3157767882,
+        669247516,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 313.66,
-      "average_detour_percent": 0.49
+      "total_extra_metres": 3438.38,
+      "average_detour_percent": 1.72
     },
     {
       "edge": [
-        304956059,
-        363765940,
+        3157767883,
+        3157767882,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 299.93,
-      "average_detour_percent": 0.43
+      "total_extra_metres": 3438.38,
+      "average_detour_percent": 1.72
     },
     {
       "edge": [
-        260729389,
-        11892969975,
+        9797919703,
+        6017833815,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 299.5,
-      "average_detour_percent": 0.46
+      "total_extra_metres": 3208.9,
+      "average_detour_percent": 1.82
     },
     {
       "edge": [
-        254920217,
-        308920401,
+        6454722370,
+        3399683430,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 147.01,
-      "average_detour_percent": 0.42
+      "total_extra_metres": 2761.25,
+      "average_detour_percent": 1.04
     },
     {
       "edge": [
-        254920166,
-        254920223,
+        11493846394,
+        11493846393,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 122.05,
-      "average_detour_percent": 0.18
+      "total_extra_metres": 2761.25,
+      "average_detour_percent": 1.04
     },
     {
       "edge": [
-        254920223,
-        17327139,
+        6528476360,
+        6454722370,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 122.05,
-      "average_detour_percent": 0.18
+      "total_extra_metres": 2533.93,
+      "average_detour_percent": 0.97
     },
     {
       "edge": [
-        304956059,
-        3399098253,
+        11493846393,
+        6528476360,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 106.39,
+      "total_extra_metres": 2533.93,
+      "average_detour_percent": 0.97
+    },
+    {
+      "edge": [
+        3801692785,
+        3801692786,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 2503.06,
+      "average_detour_percent": 1.18
+    },
+    {
+      "edge": [
+        3801692786,
+        9797919703,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 2503.06,
+      "average_detour_percent": 1.18
+    },
+    {
+      "edge": [
+        303931703,
+        7263010437,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 2406.69,
+      "average_detour_percent": 0.84
+    },
+    {
+      "edge": [
+        1761893926,
+        305091899,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 2406.69,
+      "average_detour_percent": 0.84
+    },
+    {
+      "edge": [
+        5586382485,
+        1761893926,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 2406.69,
+      "average_detour_percent": 0.84
+    },
+    {
+      "edge": [
+        7263010437,
+        5586382485,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 2406.69,
+      "average_detour_percent": 0.84
+    },
+    {
+      "edge": [
+        3157767888,
+        2327191379,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1663.78,
+      "average_detour_percent": 0.78
+    },
+    {
+      "edge": [
+        3740957813,
+        11493846394,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1247.3,
+      "average_detour_percent": 0.61
+    },
+    {
+      "edge": [
+        3801700762,
+        11892969976,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1240.57,
+      "average_detour_percent": 0.64
+    },
+    {
+      "edge": [
+        11892969976,
+        3801692785,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1240.57,
+      "average_detour_percent": 0.64
+    },
+    {
+      "edge": [
+        306835061,
+        9363518172,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1237.29,
+      "average_detour_percent": 0.63
+    },
+    {
+      "edge": [
+        9363518172,
+        61746220,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1237.29,
+      "average_detour_percent": 0.63
+    },
+    {
+      "edge": [
+        3157767915,
+        3157767888,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 1130.43,
+      "average_detour_percent": 0.54
+    },
+    {
+      "edge": [
+        669247521,
+        7262814972,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 779.63,
+      "average_detour_percent": 0.36
+    },
+    {
+      "edge": [
+        966023241,
+        3157767915,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 779.63,
+      "average_detour_percent": 0.36
+    },
+    {
+      "edge": [
+        3157767862,
+        7262814974,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 779.63,
+      "average_detour_percent": 0.36
+    },
+    {
+      "edge": [
+        7262814972,
+        966023241,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 779.63,
+      "average_detour_percent": 0.36
+    },
+    {
+      "edge": [
+        7262814974,
+        669247521,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 779.63,
+      "average_detour_percent": 0.36
+    },
+    {
+      "edge": [
+        3157766056,
+        7271119108,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 460.58,
+      "average_detour_percent": 0.16
+    },
+    {
+      "edge": [
+        669247523,
+        3157767862,
+        0
+      ],
+      "journeys_evaluated": 100,
+      "lost_journeys": 0,
+      "connectivity_loss_percent": 0.0,
+      "total_extra_metres": 427.06,
       "average_detour_percent": 0.24
     },
     {
       "edge": [
-        17327141,
-        956271740,
+        3157766057,
+        7271119109,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 104.61,
-      "average_detour_percent": 0.33
+      "total_extra_metres": 265.61,
+      "average_detour_percent": 0.1
     },
     {
       "edge": [
-        301348248,
-        263226936,
+        2327191330,
+        669247523,
         0
       ],
-      "journeys_evaluated": 20,
+      "journeys_evaluated": 100,
       "lost_journeys": 0,
       "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 99.89,
-      "average_detour_percent": 0.48
-    },
-    {
-      "edge": [
-        303931711,
-        14206154060,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 99.62,
-      "average_detour_percent": 0.29
-    },
-    {
-      "edge": [
-        301350890,
-        363771007,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 51.53,
-      "average_detour_percent": 0.11
-    },
-    {
-      "edge": [
-        61746218,
-        11853713921,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 19.75,
-      "average_detour_percent": 0.03
-    },
-    {
-      "edge": [
-        301347812,
-        301348248,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 15.83,
-      "average_detour_percent": 0.08
-    },
-    {
-      "edge": [
-        303933201,
-        305144597,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 9.26,
-      "average_detour_percent": 0.02
-    },
-    {
-      "edge": [
-        17327141,
-        956271706,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 6.87,
-      "average_detour_percent": 0.01
-    },
-    {
-      "edge": [
-        304955848,
-        309593051,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 6.4,
-      "average_detour_percent": 0.01
-    },
-    {
-      "edge": [
-        304955780,
-        304956037,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 5.62,
-      "average_detour_percent": 0.01
-    },
-    {
-      "edge": [
-        304956037,
-        304955848,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 5.62,
-      "average_detour_percent": 0.01
-    },
-    {
-      "edge": [
-        304956289,
-        304955780,
-        0
-      ],
-      "journeys_evaluated": 20,
-      "lost_journeys": 0,
-      "connectivity_loss_percent": 0.0,
-      "total_extra_metres": 5.62,
-      "average_detour_percent": 0.01
+      "total_extra_metres": 215.25,
+      "average_detour_percent": 0.09
     }
   ]
 }

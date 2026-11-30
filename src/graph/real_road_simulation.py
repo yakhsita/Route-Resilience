@@ -24,7 +24,7 @@ from src.graph.directed_closure import (
 
 
 GRAPH_PATH = Path(
-    "G:/Route-Resilience/data/raw/koramangala_roads.graphml"
+    "E:/My_skl_memories/Route-Resilience/Route-Resilience/data/raw/koramangala_roads.graphml"
 )
 
 

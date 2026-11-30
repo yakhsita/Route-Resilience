@@ -24,7 +24,7 @@ from src.graph.real_road_simulation import (
 )
 
 GRAPH_PATH = Path(
-    "G:/Route-Resilience/data/raw/koramangala_roads.graphml"
+    "E:/My_skl_memories/Route-Resilience/Route-Resilience/data/raw/koramangala_roads.graphml"
 )
 
 

@@ -8,6 +8,18 @@
 
 > **Scope and honesty:** “Real-time” means **automatically refreshed data from an actual provider**, with measured update delay and coverage. It does **not** mean satellite video or universal detection of every blocked road. Road imagery and reconstructed links do not prove that roads are passable. A feed with no events does not mean all roads are open. Do not use this student prototype for real emergency dispatch.
 
+## Run the integrated web app
+
+From the project root on Windows:
+
+```powershell
+.\.venv\Scripts\python.exe web_app.py --port 8502
+```
+
+Open `http://127.0.0.1:8502`. The app serves its frontend from `ui/web`, hazard reporting and account services from `core` and `hazards`, and keeps their local SQLite data in `data/safenisha.sqlite3`. The **Simulate roads** tab uses the Route-Resilience OSM graph and custom directed Dijkstra API in-process. SafeNisha’s original folder is left untouched; the runtime files needed by this web app have been copied into this project so it no longer depends on that folder.
+
+The Plan tab shows inspected road details and locally submitted reports; a live traffic/closure feed is not connected. Selecting a route synchronizes its path and endpoints to the report and simulation maps. Simulate roads also shows disruption rankings from 10 reproducibly sampled journeys and accessibility changes for selected endpoints within the local Koramangala graph; out-of-area routes are shown but cannot be analyzed or closure-rerouted by that graph. These are model-based hypothetical results, not observed traffic or facility-access measures. Hazard reports use accident, disaster, construction, or other issue categories, remain unverified until reviewed, and do not close roads automatically.
+
 ## 1. What the final demo should show
 
 1. Select a study area and display its satellite image.
@@ -19,6 +31,8 @@
 7. Show before/after path distance or cost, affected destinations, and a clear explanation of what changed.
 8. Let the user manually simulate a closure for comparison, clearly separated from provider reports.
 9. If the provider is unavailable, show **feed unavailable / stale** and allow a replay of previously recorded, attributed events for demonstration.
+
+The web simulator supports selecting a road from the map, reviewing its directed edge ID, applying a hypothetical closure to that direction or its mapped reverse edges, and recalculating the route with the custom Dijkstra backend. Scenario closures can be undone individually or reset; they are not verified incidents.
 
 ### Target pipeline
 
@@ -34,7 +48,7 @@ Live road-status provider -> event adapter -> map-match event to graph edges
                            |
       Dijkstra / connectivity / criticality / accessibility
                            |
-           Streamlit map + scenario dashboard
+           Route Resilience web app + scenario dashboard
 ```
 
 ## 1A. Technical direction from the ISRO BAH 2026 submission PDF
