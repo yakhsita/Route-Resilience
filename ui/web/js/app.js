@@ -64,10 +64,35 @@
           `<li><span><b>${esc(hazard.label || 'Road issue')}</b><small>${hazard.lat.toFixed(4)}, ${hazard.lon.toFixed(4)}</small></span><i class="status ${hazard.status === 'new' ? 'new' : hazard.status === 'resolved' ? 'resolved' : 'confirmed'}">${hazard.status === 'new' ? 'Unverified' : hazard.status === 'resolved' ? 'Resolved' : 'Confirmed'}</i></li>`
         ).join('')}</ul>`
         : '<p class="fine">No locally reported road issues.</p>';
+      const traffic = sc.routes?.traffic;
+      const selected = sc.routes?.[sc.sel === 'short' ? 'shortest' : 'lower_risk'];
+      const incidentIds = new Set(selected?.traffic_incident_ids || []);
+      const incidents = (traffic?.incidents || []).filter(incident => incidentIds.has(incident.id));
+      const feedStatus = {
+        available: 'TomTom · Updated ' + (traffic?.fetched_at ? new Date(traffic.fetched_at).toLocaleTimeString() : ''),
+        disabled: 'TomTom key required',
+        unavailable: 'TomTom temporarily unavailable',
+        partial: 'TomTom · Detour coverage unavailable',
+        area_too_large: 'Route area exceeds TomTom incident query limit',
+      }[traffic?.status] || 'Plan a route to check TomTom';
+      const liveAlerts = incidents.length
+        ? `<ul class="road-alert-list">${incidents.map(incident => `<li><span><b>${esc(incident.label)}</b><small>${esc([incident.road, incident.description !== incident.label && incident.description].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>`
+        : traffic?.status === 'available' ? '<p class="fine">TomTom returned no matching alerts along this route. Road access remains unknown.</p>' : '';
+      const evidence = selected?.satellite_evidence || road?.satellite_evidence;
+      const reviewCount = evidence?.segments.filter(segment => segment.evidence_status === 'review_required').length;
+      const satellite = evidence?.status === 'matched'
+        ? `<p class="fine">${evidence.segments.length} overlapping segments · ${reviewCount} flagged for review. Road access remains unknown.</p>
+           <details><summary>Evidence segment IDs</summary><ul class="road-alert-list">${evidence.segments.map(segment => `<li><span><b>${esc(segment.evidence_status.replaceAll('_', ' '))}</b><small>${esc(segment.segment_id)} · OSM ${esc(segment.osm_way_id)}</small></span></li>`).join('')}</ul></details>`
+        : evidence ? `<p class="fine">${evidence.status === 'unavailable' ? 'Satellite evidence file unavailable.' : 'The satellite dataset does not cover this location.'}</p>` : '';
       this.el.innerHTML = `<section class="plan-route-summary"><span class="label">Selected route</span><strong>${esc(routeSummary)}</strong></section>
-        <section class="road-info-card"><div class="plan-card-head"><h2>Road information</h2><button type="button" class="btn ghost" data-inspect-road>Inspect on map</button></div>${roadInfo}</section>
-        <section class="road-alerts-card"><div class="plan-card-head"><h2>Live road status / alerts</h2><span class="feed-status">Live feed not connected</span></div>
-          <p class="fine">Only locally submitted reports are shown; these are not a live traffic feed.</p>${alertList}</section>`;
+        <section class="road-info-card"><div class="plan-card-head"><h2>Road information</h2><button type="button" class="btn ghost" data-inspect-road>Inspect on map</button></div>${roadInfo}
+          ${road?.satellite_evidence?.status === 'matched' ? `<p class="fine">${road.satellite_evidence.segments.length} satellite segments match this OSM road.</p>` : ''}</section>
+        <section class="road-alerts-card"><div class="plan-card-head"><h2>Live road alerts</h2><span class="feed-status">${esc(feedStatus)}</span></div>
+          ${selected?.traffic_closure ? '<p class="fine" role="alert">This route overlaps a reported road closure.</p>' : ''}
+          ${traffic?.route_changed && sc.sel !== 'short' ? '<p class="fine">The recommended route was updated using TomTom alerts.</p>' : ''}
+          ${liveAlerts}</section>
+        ${satellite ? `<section class="road-alerts-card"><div class="plan-card-head"><h2>Satellite evidence</h2></div>${satellite}</section>` : ''}
+        <section class="road-alerts-card"><div class="plan-card-head"><h2>Local road reports</h2></div>${alertList}</section>`;
       const inspect = this.el.querySelector('[data-inspect-road]');
       inspect.addEventListener('click', this.onInspect);
     }
@@ -142,7 +167,14 @@
     srcEl.closest('.field').classList.toggle('is-active',which==='start');
     dstEl.closest('.field').classList.toggle('is-active',which==='end');
   }
-  function updateEndpoints(){plan.start=endpoint('start');plan.end=endpoint('end');}
+  function updateEndpoints(){
+    plan.start=endpoint('start');plan.end=endpoint('end');
+    for(const [point, field] of [[plan.start,srcEl],[plan.end,dstEl]]){
+      const coordinates=$('#'+field.id+'-coordinates');
+      coordinates.hidden=!point;
+      coordinates.textContent=point?'Lat '+point.lat.toFixed(6)+' · Lon '+point.lon.toFixed(6):'';
+    }
+  }
   function chooseAddress(which,place){
     const field=which==='start'?srcEl:dstEl;
     field.value=place.label;field.title=place.label;
@@ -169,7 +201,7 @@
       results.replaceChildren();
       places.forEach(place=>{
         const option=document.createElement('button');option.type='button';option.className='address-option';
-        option.textContent=place.label+(Number.isFinite(place.distance_m)?' - '+(place.distance_m/1000).toFixed(1)+' km':'');option.addEventListener('click',()=>chooseAddress(which,place));results.appendChild(option);
+        option.textContent=place.label+' · '+formatPoint(place)+(Number.isFinite(place.distance_m)?' · '+(place.distance_m/1000).toFixed(1)+' km':'');option.addEventListener('click',()=>chooseAddress(which,place));results.appendChild(option);
       });
       results.hidden=false;return false;
     }catch(error){if(!automatic&&version===searchVersions[which])showError(searchErr,error.message);return false;}
@@ -195,7 +227,7 @@
   }
   function scheduleRoute(){
     ++fetchId;findBtn.disabled=false;clearTimeout(routeTimer);updateEndpoints();planMap.draw();
-    plan.routes=null;plan.hazardPath=null;plan.searched=false;plan.loading=false;planPanel.sync(true);syncRouteViews();
+    plan.routes=null;plan.roadInfo=null;plan.hazardPath=null;plan.searched=false;plan.loading=false;planPanel.sync(true);syncRouteViews();
     if(plan.start&&plan.end)routeTimer=setTimeout(()=>findRoutes(),300);
   }
   function headingAlongPath(point){
@@ -243,10 +275,14 @@
         plan.hazardPath=!res.hazard_blocked&&options.previousPath?.length>1&&res.avoided_report_ids?.length
           ?options.previousPath:null;
       }
-      Object.assign(plan,{loading:false,searched:true,routes:res,state:'normal',start:res.start,end:res.end});
+      if(res.traffic?.route_changed || (res.shortest.traffic_closure && !res.lower_risk.traffic_closure))plan.sel='low';
+      const start={...res.start,label:resolved.start?.text};
+      const end={...res.end,label:resolved.end?.text};
+      Object.assign(plan,{loading:false,searched:true,routes:res,state:'normal',start,end});
       if(!options.background)planMap.fit(true);
       planMap.draw();planPanel.sync(true);syncRouteViews();
       if(res.hazard_blocked)showError(searchErr,'No walking route avoiding these hazards was found.');
+      else if(res.traffic?.closure_on_recommended_route)showError(searchErr,'No alternative avoiding the reported road closures was found.');
     }catch(error){if(id!==fetchId)return;plan.loading=false;plan.routes=null;plan.searched=true;planPanel.sync(true);syncRouteViews();showError(searchErr,error.message);findBtn.classList.add('has-error');}
     finally{if(id===fetchId)findBtn.disabled=false;}
   }

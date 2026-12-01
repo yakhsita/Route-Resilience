@@ -23,9 +23,7 @@ from src.graph.real_road_simulation import (
     select_distant_nodes,
 )
 
-GRAPH_PATH = Path(
-    "E:/My_skl_memories/Route-Resilience/Route-Resilience/data/raw/koramangala_roads.graphml"
-)
+GRAPH_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "koramangala_roads.graphml"
 
 
 def select_multiple_closures(graph, route, count=3):

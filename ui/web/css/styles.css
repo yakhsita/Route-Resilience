@@ -965,3 +965,9 @@ body.hidden-tab * { animation-play-state: paused !important; }
 .map3d-overlay .marker.sn-turn span { display: block; color: #f59e0b; font-size: 28px; line-height: 1; text-shadow: 0 1px 3px var(--halo), 0 0 8px var(--halo); }
 @media (max-width: 650px) { .map3d-overlay .lbl { font-size: 11px; } .map3d-overlay .marker.endpoint .txt { display: none; } }
 @media (prefers-reduced-motion: reduce) { .map3d-stage, .map3d-overlay .lbl { transition: none; } .map3d-overlay .marker.user .dot { animation: none; } }
+.endpoint-coordinates {
+  display: block;
+  margin: 4px 0 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.endpoint-coordinates[hidden] { display: none; }

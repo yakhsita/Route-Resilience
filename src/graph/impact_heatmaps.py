@@ -26,13 +26,9 @@ from src.graph.criticality_heatmap import (
 )
 
 
-GRAPH_PATH = Path(
-    "G:/Route-Resilience/data/raw/koramangala_roads.graphml"
-)
+GRAPH_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "koramangala_roads.graphml"
 
-OUTPUT_PATH = Path(
-    "data/processed/koramangala_impact_heatmaps.png"
-)
+OUTPUT_PATH = GRAPH_PATH.parents[1] / "processed" / "koramangala_impact_heatmaps.png"
 
 
 def prepare_metric_data(graph, results, metric):

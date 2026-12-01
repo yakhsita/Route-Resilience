@@ -73,9 +73,10 @@
       <form class="card search" id="search-form" novalidate>
         <div class="endpoint-search"><label class="field"><span class="field-dot start" aria-hidden="true"></span>
           <span class="field-label">Starting point</span>
-          <input aria-describedby="src-results" id="src" name="src" aria-label="Starting point" autocomplete="off" placeholder="Address, place name or map point">
+          <input aria-describedby="src-coordinates src-results" id="src" name="src" aria-label="Starting point" autocomplete="off" placeholder="Place name or latitude, longitude">
         </label>
           <button class="address-search" type="button" hidden data-search="start" aria-label="Show starting point suggestions" title="Address suggestions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <small class="endpoint-coordinates" id="src-coordinates" hidden></small>
           <div class="address-results" id="src-results" aria-label="Matching addresses" hidden></div></div>
         <div class="endpoint-actions">
           <button class="btn ghost" id="use-location" type="button">Use my current location</button>
@@ -85,9 +86,10 @@
         </div>
         <div class="endpoint-search"><label class="field"><span class="field-dot end" aria-hidden="true"></span>
           <span class="field-label">Destination</span>
-          <input aria-describedby="dst-results" id="dst" name="dst" aria-label="Destination" autocomplete="off" placeholder="Address, place name or map point">
+          <input aria-describedby="dst-coordinates dst-results" id="dst" name="dst" aria-label="Destination" autocomplete="off" placeholder="Place name or latitude, longitude">
         </label>
           <button class="address-search" type="button" hidden data-search="end" aria-label="Show destination suggestions" title="Address suggestions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <small class="endpoint-coordinates" id="dst-coordinates" hidden></small>
           <div class="address-results" id="dst-results" aria-label="Matching addresses" hidden></div></div>
         <button class="btn primary" id="journey-toggle" type="button">Start journey</button>
         <button class="btn ghost find" id="find" type="submit"><span class="spinner" aria-hidden="true"></span><span class="find-label">Refresh route</span></button>

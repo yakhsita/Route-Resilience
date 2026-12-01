@@ -22,17 +22,11 @@ from matplotlib.cm import ScalarMappable
 import osmnx as ox
 
 
-GRAPH_PATH = Path(
-    "E:/My_skl_memories/Route-Resilience/Route-Resilience/data/raw/koramangala_roads.graphml"
-)
+GRAPH_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "koramangala_roads.graphml"
 
-REPORT_PATH = Path(
-    "data/processed/koramangala_criticality.json"
-)
+REPORT_PATH = GRAPH_PATH.parents[1] / "processed" / "koramangala_criticality.json"
 
-OUTPUT_PATH = Path(
-    "data/processed/koramangala_criticality_heatmap.png"
-)
+OUTPUT_PATH = GRAPH_PATH.parents[1] / "processed" / "koramangala_criticality_heatmap.png"
 
 
 def load_criticality_report(path=REPORT_PATH):

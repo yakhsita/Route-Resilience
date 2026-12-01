@@ -23,9 +23,7 @@ from src.graph.directed_closure import (
 )
 
 
-GRAPH_PATH = Path(
-    "E:/My_skl_memories/Route-Resilience/Route-Resilience/data/raw/koramangala_roads.graphml"
-)
+GRAPH_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "koramangala_roads.graphml"
 
 
 def select_distant_nodes(graph):

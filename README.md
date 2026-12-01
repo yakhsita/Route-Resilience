@@ -18,7 +18,22 @@ From the project root on Windows:
 
 Open `http://127.0.0.1:8502`. The app serves its frontend from `ui/web`, hazard reporting and account services from `core` and `hazards`, and keeps their local SQLite data in `data/safenisha.sqlite3`. The **Simulate roads** tab uses the Route-Resilience OSM graph and custom directed Dijkstra API in-process. SafeNisha’s original folder is left untouched; the runtime files needed by this web app have been copied into this project so it no longer depends on that folder.
 
-The Plan tab shows inspected road details and locally submitted reports; a live traffic/closure feed is not connected. Selecting a route synchronizes its path and endpoints to the report and simulation maps. Simulate roads also shows disruption rankings from 10 reproducibly sampled journeys and accessibility changes for selected endpoints within the local Koramangala graph; out-of-area routes are shown but cannot be analyzed or closure-rerouted by that graph. These are model-based hypothetical results, not observed traffic or facility-access measures. Hazard reports use accident, disaster, construction, or other issue categories, remain unverified until reviewed, and do not close roads automatically.
+The Plan tab accepts a place name, an address, a latitude/longitude pair, or a map point at either endpoint. Select an address suggestion to keep its name and see its coordinates. The planner calculates walking routes. Selecting a route synchronizes its path and endpoints to the report and simulation maps.
+
+### Live traffic and satellite evidence
+
+Set `TOMTOM_API_KEY` in the server's environment before starting the app. In PowerShell, you can enter the key without displaying it or saving it in command history:
+
+```powershell
+$env:TOMTOM_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'TomTom API key' -AsSecureString)).Password
+.\.venv\Scripts\python.exe web_app.py --port 8502
+```
+
+The server fetches current [TomTom Incident Details](https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-incidents/incident-details), including road and lane closures, crashes, floods, roadworks, weather, and congestion. While the route is visible, the planner checks again every minute. It ranks alternatives by reported closures and incidents, and requests a detour if all candidates overlap a reported linear road closure. Matching uses geometry proximity and is approximate. Traffic coverage varies by region, and vehicle incidents can have different implications for pedestrians. An empty response leaves road access unknown.
+
+Satellite evidence loads from `data/processed/satellite_segment_evidence.geojson`, the GeoJSON export from `Route_Resilience_aiml`. Use `ROUTE_RESILIENCE_SATELLITE_FILE` to point to another compatible export. The supplied file contains 48 segments in the Langtang area of Nepal, outside the Bengaluru simulation graph. Matching segments appear with their IDs, evidence statuses, and review flags. Satellite evidence is advisory and leaves road accessibility unknown.
+
+The Simulate roads tab shows hypothetical disruption rankings for 10 sampled journeys and accessibility changes for selected endpoints in the local Koramangala graph. User-submitted issue reports remain unverified until reviewed.
 
 ## 1. What the final demo should show
 

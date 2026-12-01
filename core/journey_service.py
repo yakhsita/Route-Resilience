@@ -12,6 +12,8 @@ from core.route_scoring import score_route_alternatives, choose_route_pair, _poi
 from core.synthetic_routing import zone_profiles, build_demo_zones, risk_field_definition
 from core.risk_alternatives import find_risk_alternatives, unique_routes
 from core.environment import EnvironmentField
+from core.road_evidence import satellite_evidence
+from core.tomtom_traffic import RouteTraffic, TomTomTraffic
 from hazards import hazard_service
 
 
@@ -103,6 +105,7 @@ class JourneyService:
     def __init__(self, database_path=None, environment_provider=None):
         self.database_path = database_path
         self.environment_provider = environment_provider
+        self.traffic_provider = TomTomTraffic()
         self.cache = {}
         self.detours = {}
         self.risk_candidates = {}
@@ -210,7 +213,56 @@ class JourneyService:
                     clear=[r for r in scored if r["risk_factors"]["live_hazards"]==0]
                     if clear:preferred=min(clear,key=lambda r:r["generalized_cost"])
                     else:blocked=True
-        if active and force and not blocked:
+        traffic = self.traffic_provider.get([preferred, *scored])
+        incidents = traffic["incidents"]
+        assessments = {}
+
+        def assess(route):
+            key = id(route)
+            if key not in assessments:
+                assessments[key] = RouteTraffic(route, incidents)
+            return assessments[key]
+
+        traffic_blocked = False
+        if incidents and not blocked:
+            candidates = [preferred]
+            candidates.extend(route for route in scored if route is not preferred and
+                              (not hazards or avoids_hazards(route, hazards, allow_escape=force)))
+
+            def traffic_rank(route):
+                match = assess(route)
+                return len(match.closures), match.penalty, route["generalized_cost"]
+
+            preferred_before_traffic = preferred
+            if any(assess(route).matches for route in candidates):
+                preferred = min(candidates, key=traffic_rank)
+            if assess(preferred).closures:
+                try:
+                    detours = get_routes(
+                        [start, end], alternatives=2, timeout=5,
+                        exclude_polygons=assess(preferred).avoidance_rings() + _hazard_polygons(hazards),
+                    )
+                except ValueError:
+                    detours = []
+                if detours:
+                    expanded = self.traffic_provider.get([preferred, *scored, *detours])
+                    if expanded["status"] == "available":
+                        traffic = expanded
+                        incidents = expanded["incidents"]
+                        assessments.clear()
+                        candidates.extend(
+                            route for route in score_route_alternatives(detours, layers, hazards, beta)
+                            if avoids_hazards(route, hazards, allow_escape=force)
+                        )
+                        preferred = min(candidates, key=traffic_rank)
+                    else:
+                        traffic = {**traffic, "status": "partial"}
+                traffic_blocked = bool(assess(preferred).closures)
+            traffic_changed = preferred is not preferred_before_traffic
+        else:
+            traffic_changed = False
+
+        if active and force and not blocked and not traffic_blocked:
             preferred=mark_departure_turn(preferred,heading,start)
         def package(route):
             points = route["geometry"]["coordinates"]
@@ -243,8 +295,15 @@ class JourneyService:
                     "risk_factors":route["risk_factors"], "risk_source":route["risk_source"],
                     "environment":route.get("environment"),
                     "path":[[lat,lon] for lon,lat in points],"segment_risk":segments,"risk_paths":risk_paths,
-                    "detour":route.get("detour"),"steps":steps}
-        return {"live":True,"shortest":package(shortest),"lower_risk":package(preferred),"environment":environment,
+                    "detour":route.get("detour"),"steps":steps,
+                    "traffic_incident_ids":assess(route).matches if incidents else [],
+                    "traffic_closure":bool(incidents and assess(route).closures),
+                    "satellite_evidence":satellite_evidence(points)}
+        shortest_result, preferred_result = package(shortest), package(preferred)
+        visible_ids = set(shortest_result["traffic_incident_ids"] + preferred_result["traffic_incident_ids"])
+        traffic = {**traffic, "incidents":[incident for incident in incidents if incident["id"] in visible_ids],
+                   "route_changed":traffic_changed, "closure_on_recommended_route":traffic_blocked}
+        return {"live":True,"shortest":shortest_result,"lower_risk":preferred_result,"environment":environment,"traffic":traffic,
                 "start":{"lat":start[0],"lon":start[1]},"end":{"lat":end[0],"lon":end[1]},
                 "synthetic_zones":zones,"risk_field":risk_field_definition(),"hazard_blocked":blocked,"candidate_count":len(routes),"origin_mode":"current" if active and force else "planned",
                 "avoided_report_ids":[r["id"] for r in hazards if r.get("id")] }

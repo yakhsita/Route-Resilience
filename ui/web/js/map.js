@@ -485,8 +485,22 @@
           svg('circle', { r: 14, fill: C.accent, 'fill-opacity': 0.22 }, g);
           svg('circle', { r: 7.5, fill: C.accent, stroke: '#fff', 'stroke-width': 2.5 }, g);
         }
-        svg('text', { y: -18, class: 'mk-label', fill: C.text, stroke: C.halo }, g).textContent = label;
+        svg('text', { y: -18, class: 'mk-label', fill: C.text, stroke: C.halo }, g).textContent = p.label?.split(',')[0] || label;
       });
+      const selectedRoute = sc.routes?.[sc.sel === 'short' ? 'shortest' : 'lower_risk'];
+      const liveIds = new Set(selectedRoute?.traffic_incident_ids || []);
+      for (const incident of sc.routes?.traffic?.incidents || []) {
+        if (!liveIds.has(incident.id)) continue;
+        const geometry = incident.geometry;
+        const path = geometry.type === 'Point' ? [geometry.coordinates] : geometry.coordinates;
+        const [lon, lat] = path[Math.floor(path.length / 2)];
+        const [cx, cy] = this._rel(lat, lon);
+        const color = incident.categories.includes(8) ? '#dc2626' : '#d97706';
+        if (path.length > 1) svg('path', {d: this._d(path.map(([x,y]) => [y,x])),
+          fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-dasharray': '5 5', 'pointer-events': 'none'}, ov);
+        const marker = svg('circle', {cx, cy, r: 7, fill: color, stroke: '#fff', 'stroke-width': 2}, ov);
+        svg('title', {}, marker).textContent = 'TomTom · ' + incident.label;
+      }
       // hazards
       (sc.hazards || []).forEach((h) => {
         const q = this._rel(h.lat, h.lon);

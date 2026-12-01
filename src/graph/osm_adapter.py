@@ -8,10 +8,7 @@ import osmnx as ox
 from src.graph.routing import dijkstra_osm
 
 
-# Keep your confirmed Windows path.
-OSM_GRAPH_PATH = Path(
-    "G:/Route-Resilience/data/raw/koramangala_roads.graphml"
-)
+OSM_GRAPH_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "koramangala_roads.graphml"
 
 
 

@@ -17,6 +17,7 @@ from pyproj import Transformer
 
 import networkx as nx
 import osmnx as ox
+from core.road_evidence import satellite_evidence
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -399,6 +400,10 @@ def nearest_road(request: RoadSelectionRequest):
 
     u, v, key = best_edge
     edge_data = graph[u][v][key]
+    geometry = edge_geometry(graph, u, v, key)
+    way_ids = edge_data.get("osmid")
+    if not isinstance(way_ids, list):
+        way_ids = [way_ids]
 
     return {
         "segment_id": f"osm:{u}:{v}:{key}",
@@ -412,9 +417,8 @@ def nearest_road(request: RoadSelectionRequest):
         "distance_from_click_m": round(
             best_distance, 2
         ),
-        "geometry": edge_geometry(
-            graph, u, v, key
-        ),
+        "geometry": geometry,
+        "satellite_evidence": satellite_evidence(geometry, set(map(str, way_ids))),
         "direction": f"{u} → {v}",
         "reverse_edges": reverse_edge_ids(
             graph, u, v
