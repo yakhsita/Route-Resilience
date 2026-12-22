@@ -62,13 +62,16 @@ def validate(fields):
                 raise AccountError("Save up to ten trusted contacts.")
             contacts = []
             for contact in value:
-                if not isinstance(contact, dict) or set(contact) - {"name", "phone"}:
+                if not isinstance(contact, dict) or set(contact) - {"name", "phone", "share"}:
                     raise AccountError("Enter a valid trusted contact.")
                 name = text(contact.get("name", ""), "contact name", 60, True)
                 phone = text(contact.get("phone", ""), "contact phone", 32)
                 if phone:
                     validate({"phone": phone})
-                contacts.append({"name": name, "phone": phone})
+                share = contact.get("share", True)
+                if not isinstance(share, bool):
+                    raise AccountError("Location sharing must be on or off for each contact.")
+                contacts.append({"name": name, "phone": phone, "share": share})
             value = contacts
         result[key] = value
     return result
@@ -145,6 +148,12 @@ class Accounts:
         return db.execute("""SELECT users.* FROM users JOIN account_sessions ON users.id = account_sessions.user_id
             WHERE token_hash = ? AND expires_at > ?""",
             (hashlib.sha256(token.encode()).hexdigest(), int(time.time()))).fetchone()
+
+    def identity(self, token):
+        """(user id, display name) for a session, or None."""
+        with database._session(self.database_path) as db:
+            row = self._user(db, token)
+            return (row["id"], json.loads(row["profile"]).get("name")) if row else None
 
     def current(self, token):
         with database._session(self.database_path) as db:

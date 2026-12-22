@@ -1,0 +1,15 @@
+# U-Net road extraction (training, prediction, change detection). The web app runs without these;
+# the City roads analyser then does the network analysis and imagery, and skips the U-Net steps.
+#
+# CPU-only PyTorch (smaller download, no CUDA):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Then:
+#   pip install -r requirements-ml.txt
+torch
+numpy
+pillow
+pyproj
+scipy
+networkx
+# Optional, for reading GeoTIFF georeferencing directly:
+# rasterio

@@ -167,7 +167,7 @@ def _prefix_steps(route, divergence_along):
     return steps
 
 
-def find_hazard_detour(route, hazards, destination, fetch=get_routes):
+def find_hazard_detour(route, hazards, destination, fetch=get_routes, mode="walk"):
     """Leave at an available junction; never approach a hazard just to turn back.
 
     Avoidance polygons let the walking router find a direct detour without
@@ -190,6 +190,7 @@ def find_hazard_detour(route, hazards, destination, fetch=get_routes):
             options = {"alternatives": 3, "timeout": REQUEST_TIMEOUT_SECONDS}
             if fetch is get_routes:
                 options["exclude_polygons"] = _hazard_polygons(hazards)
+                options["mode"] = mode
             candidates = fetch([divergence, destination], **options)
         except ValueError:
             continue

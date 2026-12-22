@@ -6,7 +6,7 @@ from functools import lru_cache
 from threading import Lock
 
 from core.incident_model import DATA_PATH
-from core.osm_router import get_route_alternatives, get_routes
+from core.osm_router import get_route_alternatives, get_routes, mode_info
 from core.hazard_detour import find_hazard_detour, _clear_of, _hazard_polygons, _has_excursion, _points, _meters
 from core.route_scoring import score_route_alternatives, choose_route_pair, _point_to_segment_meters
 from core.synthetic_routing import zone_profiles, build_demo_zones, risk_field_definition
@@ -133,11 +133,13 @@ class JourneyService:
         beta = body.get("beta", 0.0)
         if isinstance(beta, bool) or not isinstance(beta, (int, float)) or not math.isfinite(beta) or not 0 <= beta <= 5:
             raise ValueError("Route weight must be between zero and five.")
-        key = (start, end)
+        mode = body.get("mode", "walk")
+        _, _, city_kmh = mode_info(mode)
+        key = (start, end, mode)
         with self.lock:
             cached = self.cache.get(key)
         if force or not cached or time.monotonic() - cached[0] > 300:
-            routes = get_route_alternatives(start, end, timeout=12)
+            routes = get_route_alternatives(start, end, timeout=12, mode=mode)
             with self.lock:
                 if len(self.cache) >= 64:
                     self.cache.pop(next(iter(self.cache)))
@@ -171,9 +173,19 @@ class JourneyService:
         base_route = routes[base_scored.index(base)]
         hazards = list(confirmed)
         known_ids={r["id"] for r in hazards}
+        avoid_all = body.get("avoid_open_reports", True)
+        if not isinstance(avoid_all, bool):
+            raise ValueError("Invalid avoid_open_reports flag.")
         for report in self.reports():
-            if report["id"] in avoid_ids and report["id"] not in known_ids and report["status"]!="resolved":
+            if report["id"] in known_ids or report["status"]=="resolved":
+                continue
+            if report["id"] in avoid_ids:
                 hazards.append({**report,"preview":True})
+                known_ids.add(report["id"])
+            elif avoid_all:
+                # unverified reports are avoided too: a few hundred metres of detour is cheap,
+                # walking into an unchecked flood or accident is not
+                hazards.append(report)
                 known_ids.add(report["id"])
         preview = body.get("preview_hazard")
         if preview is not None:
@@ -183,11 +195,11 @@ class JourneyService:
         shortest = min(scored, key=lambda r:r["distance"])
         preferred = scored[base_scored.index(base)]
         blocked = False
-        if (beta>0 or force or avoid_ids) and hazards and (force or preferred["risk_factors"]["live_hazards"]>0):
-            if force:
+        if hazards and (force or preferred["risk_factors"]["live_hazards"]>0):
+            if force or not active:
                 try:
                     avoidance=get_routes([start,end],alternatives=2,timeout=12,
-                                         exclude_polygons=_hazard_polygons(hazards))
+                                         exclude_polygons=_hazard_polygons(hazards),mode=mode)
                 except ValueError:
                     avoidance=[]
                 candidates=score_route_alternatives(routes+avoidance,layers,hazards,beta)
@@ -202,7 +214,7 @@ class JourneyService:
                 with self.lock:
                     detour=self.detours.get(detour_key)
                 if detour is None:
-                    detour=find_hazard_detour(base_route,hazards,end)
+                    detour=find_hazard_detour(base_route,hazards,end,mode=mode)
                     if detour is not None:
                         with self.lock:
                             if len(self.detours)>=64:self.detours.pop(next(iter(self.detours)))
@@ -230,17 +242,18 @@ class JourneyService:
                               (not hazards or avoids_hazards(route, hazards, allow_escape=force)))
 
             def traffic_rank(route):
+                # closures first; otherwise trade extra distance against the cost of the incidents passed
                 match = assess(route)
-                return len(match.closures), match.penalty, route["generalized_cost"]
+                return len(match.closures), route["distance"] + match.cost_m, route["generalized_cost"]
 
             preferred_before_traffic = preferred
             if any(assess(route).matches for route in candidates):
                 preferred = min(candidates, key=traffic_rank)
-            if assess(preferred).closures:
+            if assess(preferred).closures or assess(preferred).severe:
                 try:
                     detours = get_routes(
                         [start, end], alternatives=2, timeout=5,
-                        exclude_polygons=assess(preferred).avoidance_rings() + _hazard_polygons(hazards),
+                        exclude_polygons=assess(preferred).severe_rings() + _hazard_polygons(hazards), mode=mode,
                     )
                 except ValueError:
                     detours = []
@@ -291,13 +304,18 @@ class JourneyService:
                     weighted+=piece["risk"]*overlap;walked+=piece["distance_m"]
                 segments.append(weighted/(upper-lower) if upper>lower else route["risk_indicator"])
             steps = [step for leg in route.get("legs",[]) for step in leg.get("steps",[])]
-            return {"distance_m":route["distance"],"risk_indicator":route["risk_indicator"],
+            # router durations assume empty roads; never claim faster than typical city speed for the mode
+            duration=max(route.get("duration") or 0, route["distance"]/(city_kmh/3.6))
+            return {"distance_m":route["distance"],"duration_s":round(duration),"mode":mode,"risk_indicator":route["risk_indicator"],
+                    "source":route.get("source","public_router"),"offline_reason":route.get("offline_reason"),
+                    "connector_m":route.get("connector_m"),
                     "risk_factors":route["risk_factors"], "risk_source":route["risk_source"],
                     "environment":route.get("environment"),
                     "path":[[lat,lon] for lon,lat in points],"segment_risk":segments,"risk_paths":risk_paths,
                     "detour":route.get("detour"),"steps":steps,
                     "traffic_incident_ids":assess(route).matches if incidents else [],
                     "traffic_closure":bool(incidents and assess(route).closures),
+                    "traffic_cost_m":assess(route).cost_m if incidents else 0,
                     "satellite_evidence":satellite_evidence(points)}
         shortest_result, preferred_result = package(shortest), package(preferred)
         visible_ids = set(shortest_result["traffic_incident_ids"] + preferred_result["traffic_incident_ids"])

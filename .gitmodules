@@ -1,0 +1,3 @@
+[submodule "Route_Resilience_aiml"]
+	path = Route_Resilience_aiml
+	url = https://github.com/SinchanaNarasimhaMurthy/Route_Resilience_aiml.git

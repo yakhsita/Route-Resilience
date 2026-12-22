@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy to config/ml.json (or point ROUTE_RESILIENCE_ML_CONFIG at any JSON file). Paths are relative to the repository root. Omit *_metadata to use the sidecar .json next to each raster.",
+  "image": "data/ml/imagery/source.png",
+  "image_metadata": "data/ml/imagery/source.json",
+  "checkpoint": "data/ml/checkpoints/unet.pt",
+  "mask": "data/ml/predictions/road_mask.png",
+  "mask_metadata": "data/ml/predictions/road_mask.json"
+}

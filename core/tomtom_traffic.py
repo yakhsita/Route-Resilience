@@ -3,10 +3,12 @@
 import json
 import math
 import os
+from pathlib import Path
 import time
 from datetime import datetime, timezone
 from threading import Lock
 from urllib.parse import urlencode
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from shapely.affinity import scale
@@ -22,6 +24,10 @@ CATEGORIES = {
     9: "Roadworks", 10: "Wind", 11: "Flooding", 14: "Broken-down vehicle",
 }
 INCIDENT_WEIGHTS = {1: 3, 3: 3, 5: 3, 7: 2, 8: 5, 11: 4}
+# Extra walking distance (metres) worth accepting to avoid each kind of incident. Jams scale with
+# TomTom's magnitudeOfDelay (1 minor .. 3 major). Road closures (8) are always avoided when possible.
+AVOID_COST_M = {1: 500, 3: 350, 5: 350, 7: 150, 9: 200, 11: 700, 14: 150, 6: 120}
+SEVERE = {1, 3, 7, 8, 11}  # request a detour around these, not just prefer another alternative
 REFRESH_SECONDS = 60
 
 
@@ -44,6 +50,8 @@ def _incident(feature):
         "description": next((e["description"] for e in events if isinstance(e.get("description"), str)), label),
         "categories": sorted(categories),
         "road": " – ".join(props[k] for k in ("from", "to") if isinstance(props.get(k), str)),
+        "road_numbers": [r for r in props.get("roadNumbers") or [] if isinstance(r, str)],
+        "delay": props.get("magnitudeOfDelay") if type(props.get("magnitudeOfDelay")) is int else None,
         "reported_at": props.get("lastReportTime") or props.get("startTime"),
         "ends_at": props.get("endTime"),
         "geometry": feature["geometry"],
@@ -108,7 +116,9 @@ class RouteTraffic:
         self.corridor = RoadCorridor(route["geometry"]["coordinates"])
         self.matches = []
         self.closures = []
+        self.severe = []
         self.penalty = 0
+        self.cost_m = 0
         for incident in incidents:
             geometry = feature_geometry(incident["geometry"])
             if geometry is None or not self.corridor.overlaps(geometry, 16 if geometry.geom_type == "LineString" else 25):
@@ -116,7 +126,11 @@ class RouteTraffic:
             self.matches.append(incident["id"])
             if geometry.geom_type == "LineString" and 8 in incident["categories"]:
                 self.closures.append(geometry)
+            if SEVERE & set(incident["categories"]):
+                self.severe.append(geometry)
             self.penalty += max(INCIDENT_WEIGHTS.get(code, 1) for code in incident["categories"])
+            delay = incident.get("delay") if incident.get("delay") in (1, 2, 3) else 1
+            self.cost_m += max(AVOID_COST_M.get(code, 80) * (delay if code == 6 else 1) for code in incident["categories"])
 
     def avoidance_rings(self):
         return [
@@ -125,3 +139,64 @@ class RouteTraffic:
                        origin=(0, 0)).exterior.coords)
             for line in self.closures[:8]
         ]
+
+    def severe_rings(self):
+        """Avoidance polygons around closures, accidents, flooding, lane closures and hazards on this route."""
+        rings = []
+        for geometry in self.severe[:10]:
+            shape = self.corridor.to_metres(geometry).buffer(22 if geometry.geom_type == "LineString" else 35, quad_segs=2).simplify(3)
+            rings.append(list(scale(shape, xfact=1 / self.corridor.longitude_scale, yfact=1 / 110574, origin=(0, 0)).exterior.coords))
+        return rings
+
+
+# ---------- API key handling (the key never leaves the server) ----------
+SECRETS = Path(__file__).resolve().parents[1] / "config" / "secrets.json"
+
+
+def load_saved_key():
+    """Use a key saved from the Settings page if the environment does not set one."""
+    if os.environ.get("TOMTOM_API_KEY", "").strip() or not SECRETS.exists():
+        return
+    try:
+        key = json.loads(SECRETS.read_text(encoding="utf-8")).get("tomtom_api_key", "")
+    except (OSError, ValueError):
+        return
+    if isinstance(key, str) and key.strip():
+        os.environ["TOMTOM_API_KEY"] = key.strip()
+
+
+def key_status():
+    key = os.environ.get("TOMTOM_API_KEY", "").strip()
+    return {"configured": bool(key), "saved": SECRETS.exists() and bool(key),
+            "hint": ("…" + key[-4:]) if len(key) >= 8 else None}
+
+
+def set_key(key, remember=False, check=True):
+    """Validate a TomTom key with a tiny request, then use it (and optionally save it, Git-ignored)."""
+    if not isinstance(key, str) or not 10 <= len(key.strip()) <= 128 or not key.strip().isalnum():
+        raise ValueError("That does not look like a TomTom API key (letters and digits only).")
+    key = key.strip()
+    if check:
+        query = urlencode({"key": key, "bbox": "77.58,12.96,77.60,12.98", "timeValidityFilter": "present",
+                           "fields": "{incidents{properties{id}}}"})
+        try:
+            with urlopen(f"{ENDPOINT}?{query}", timeout=8) as response:
+                json.loads(response.read(1_000_000))
+        except HTTPError as error:
+            if error.code in (401, 403):
+                raise ValueError("TomTom rejected this key. Check it on developer.tomtom.com.") from error
+            raise ValueError(f"TomTom answered HTTP {error.code}; try again later.") from error
+        except (OSError, ValueError) as error:
+            raise ValueError(f"Could not reach TomTom to check the key ({error}).") from error
+    os.environ["TOMTOM_API_KEY"] = key
+    if remember:
+        SECRETS.parent.mkdir(parents=True, exist_ok=True)
+        SECRETS.write_text(json.dumps({"tomtom_api_key": key}), encoding="utf-8")
+    return key_status()
+
+
+def clear_key():
+    os.environ.pop("TOMTOM_API_KEY", None)
+    if SECRETS.exists():
+        SECRETS.unlink()
+    return key_status()

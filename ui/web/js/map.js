@@ -1,19 +1,26 @@
-/* SafeNisha map engine: slippy tile map and exact backend route geometry. */
+/* Route Resilience map engine: slippy tile map with an SVG overlay.
+   All overlay paths are [lat, lon]. Backend GeoJSON ([lon, lat]) goes through SN.geo.fromLonLat. */
 (function () {
   'use strict';
   const SN = (window.SN = window.SN || {});
   const NS = 'http://www.w3.org/2000/svg';
-  const ZMIN = 2, ZMAX = 19, TS = 256;
-  // Basemap: Esri Canvas (keyless). Native tiles stop at z16; z17 is drawn by scaling z16 tiles.
-  const TILE_MAX = 16;
-  const tileURL = (dark, z, x, y) =>
-    `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark ? 'Dark' : 'Light'}_Gray_Base/MapServer/tile/${z}/${y}/${x}`;
-  const ATTRIBUTION = 'Tiles © Esri · HERE, Garmin, © OpenStreetMap contributors';
+  const ZMIN = 3, ZMAX = 19, TS = 256;
+
+  const BASEMAPS = {
+    streets: { max: 17, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`,
+      attr: 'Esri, HERE, Garmin, © OpenStreetMap contributors' },
+    light: { max: 16, url: (z, x, y, dark) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark ? 'Dark' : 'Light'}_Gray_Base/MapServer/tile/${z}/${y}/${x}`,
+      attr: 'Esri, HERE, Garmin, © OpenStreetMap contributors' },
+    satellite: { max: 18, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+      attr: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+  };
+  const waybackURL = (release) => (z, x, y) =>
+    `https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${release}/${z}/${y}/${x}`;
 
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function proj(lat, lon, z) {
     const s = TS * 2 ** z, sn = Math.sin((lat * Math.PI) / 180);
@@ -23,49 +30,79 @@
     const s = TS * 2 ** z, n = Math.PI - (2 * Math.PI * y) / s;
     return [(180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), (x / s) * 360 - 180];
   }
-  function svg(name, attrs, parent) {
+  function el(name, attrs, parent) {
     const e = document.createElementNS(NS, name);
     for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(e);
     return e;
   }
-  function rgb(hex) {
-    hex = (hex || '#000000').replace('#', '').trim();
-    if (hex.length === 3) hex = hex.replace(/./g, (c) => c + c);
-    const n = parseInt(hex, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const metres = (a, b) => {
+    const dy = (b[0] - a[0]) * 110574, dx = (b[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180);
+    return Math.hypot(dx, dy);
+  };
+  function pathMid(path) {
+    if (!path || !path.length) return null;
+    let total = 0; const seg = [];
+    for (let i = 1; i < path.length; i++) { const d = metres(path[i - 1], path[i]); seg.push(d); total += d; }
+    let walked = 0;
+    for (let i = 1; i < path.length; i++) {
+      if (walked + seg[i - 1] >= total / 2) {
+        const t = seg[i - 1] ? (total / 2 - walked) / seg[i - 1] : 0;
+        return [lerp(path[i - 1][0], path[i][0], t), lerp(path[i - 1][1], path[i][1], t)];
+      }
+      walked += seg[i - 1];
+    }
+    return path[0];
   }
-  const rgba = (hex, a) => { const c = rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
-  /* ---------- theme colours (read from CSS tokens) ---------- */
+
+  SN.geo = {
+    fromLonLat: (coords) => (coords || []).map((p) => [p[1], p[0]]),
+    featuresToPaths: (fc) => (fc?.features || []).map((f) => SN.geo.fromLonLat(f.geometry?.coordinates)).filter((p) => p.length > 1),
+    metres, pathMid,
+  };
+
   const C = {};
   SN.refreshColors = function () {
     const cs = getComputedStyle(document.documentElement);
-    ['safe', 'risk', 'warn', 'info', 'accent', 'text', 'muted', 'halo'].forEach((k) => { C[k] = cs.getPropertyValue('--' + k).trim(); });
-    C.dark = document.documentElement.dataset.theme !== 'light';
+    ['route', 'route-new', 'closed', 'road', 'halo', 'text', 'accent', 'surface', 'warn', 'muted'].forEach((k) => { C[k] = cs.getPropertyValue('--' + k).trim(); });
+    C.dark = document.documentElement.dataset.theme === 'dark';
   };
   SN.colors = C;
+  SN.util = { clamp, lerp, esc, reduced };
 
-  SN.util = { clamp, lerp, rgba, esc, reduced };
-
-  /* Routes are returned by Python; their geometry and metrics are never interpolated. */
-  SN.computeRoutes = function(sc) {
-    if(!sc.routes)return null;
-    const s=sc.routes.shortest,l=sc.routes.lower_risk;
-    return {
-      short:{d:s.distance_m,path:s.path},
-      low:{d:l.distance_m,path:l.path}
-    };
+  /* One symbol per kind of incident, shared by the map and the lists.
+     TomTom iconCategory: 1 accident, 2 fog, 3 dangerous, 4 rain, 5 ice, 6 jam, 7 lane closed, 8 road closed,
+     9 roadworks, 10 wind, 11 flooding, 14 broken-down vehicle. */
+  const KINDS = {
+    closure: ['closure', '#D6283B', 'Road closed'],
+    accident: ['crash', '#E8590C', 'Accident'],
+    flood: ['water', '#1971C2', 'Flooding'],
+    lane: ['lane', '#D9480F', 'Lane closed'],
+    works: ['cone', '#E8A100', 'Roadworks'],
+    hazard: ['hazard', '#C92A2A', 'Dangerous conditions'],
+    breakdown: ['breakdown', '#7A828C', 'Broken-down vehicle'],
+    weather: ['weather', '#5C7CFA', 'Weather'],
+    jam: ['jam', '#9C36B5', 'Congestion'],
+    other: ['dots', '#6B7280', 'Other issue'],
   };
+  const ORDER = [[8, 'closure'], [1, 'accident'], [11, 'flood'], [7, 'lane'], [9, 'works'], [3, 'hazard'], [5, 'hazard'], [14, 'breakdown'], [2, 'weather'], [4, 'weather'], [10, 'weather'], [6, 'jam']];
+  const REPORT_KIND = { accident: 'accident', disaster: 'flood', construction: 'works', other_issue: 'other' };
+  function incidentKind(categories, hazardType) {
+    if (hazardType) return REPORT_KIND[hazardType] || 'other';
+    const cats = categories || [];
+    return (ORDER.find(([c]) => cats.includes(c)) || [0, 'other'])[1];
+  }
+  SN.kinds = { KINDS, incidentKind, info: (k) => ({ icon: KINDS[k][0], color: KINDS[k][1], label: KINDS[k][2] }),
+    badge: (k, cls = 'kind-ic') => `<span class="${cls}" style="background:${KINDS[k][1]}" title="${KINDS[k][2]}"><svg class="i" aria-hidden="true"><use href="#i-${KINDS[k][0]}"/></svg></span>` };
 
-  /* ---------- shared tooltip ---------- */
+  /* shared tooltip */
   const tip = document.createElement('div');
   tip.className = 'map-tip';
   tip.setAttribute('role', 'tooltip');
   document.body.appendChild(tip);
   SN.tip = {
     show(e, html) {
-      tip.innerHTML = html;
-      tip.classList.add('on');
+      tip.innerHTML = html; tip.classList.add('on');
       const w = tip.offsetWidth, h = tip.offsetHeight;
       let x = e.clientX + 14, y = e.clientY + 16;
       if (x + w > innerWidth - 8) x = e.clientX - w - 14;
@@ -76,47 +113,52 @@
   };
 
   const ICON = {
-    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-    minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
-    fit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    plus: '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    minus: '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    fit: '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   };
-  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const REPORT_COLOR = { accident: '#C2302A', disaster: '#1F5BD6', construction: '#D98A12', other_issue: '#6B6F76' };
 
-  class SNMap {
+  class RRMap {
     constructor(host, opts = {}) {
       this.host = host;
-      this.mode = opts.mode || 'planner';
+      this.opts = opts;
       this.onPick = opts.onPick || null;
-      this.onSelect = opts.onSelect || null;
+      this.basemap = opts.basemap || 'streets';
+      this.linked = [];
       host.classList.add('map');
-      if (this.mode === 'picker') host.classList.add('is-pick');
       host.tabIndex = 0;
       host.setAttribute('role', 'application');
       host.setAttribute('aria-label', (opts.label || 'Map') + '. Arrow keys pan, plus and minus zoom.');
       host.innerHTML =
-        '<div class="map-world"><div class="map-tiles"></div><svg class="map-ov" aria-hidden="true"></svg></div>' +
-        `<div class="map-ctrls glass"><button type="button" data-z="1" aria-label="Zoom in">${ICON.plus}</button>` +
+        '<div class="map-world"><div class="map-tiles"></div><div class="map-rasters"></div><svg class="map-ov" aria-hidden="true"></svg><div class="map-pops"></div></div>' +
+        `<div class="map-zoom"><button type="button" data-z="1" aria-label="Zoom in">${ICON.plus}</button>` +
         `<button type="button" data-z="-1" aria-label="Zoom out">${ICON.minus}</button>` +
-        `<button type="button" data-fit aria-label="Fit map to routes">${ICON.fit}</button></div>` +
-        '<div class="map-chip glass" hidden></div><div class="map-hint" aria-hidden="true"></div>' +
-        '<div class="map-legend glass"></div><div class="map-attr"></div>';
+        `<button type="button" data-fit aria-label="Fit to content">${ICON.fit}</button></div>` +
+        '<div class="map-chip" hidden></div><div class="map-hint" aria-hidden="true"></div>' +
+        '<div class="map-legend"></div><div class="map-attr"></div>';
       const q = (s) => host.querySelector(s);
-      this.world = q('.map-world');
-      this.tilesEl = q('.map-tiles');
-      this.ov = q('.map-ov');
-      this.chipEl = q('.map-chip');
-      this.hintEl = q('.map-hint');
-      this.legendEl = q('.map-legend');
-      this.attrEl = q('.map-attr');
-      this.M = { z: 16, cx: 0, cy: 0, ox: 0, oy: 0, w: 0, h: 0 };
+      this.world = q('.map-world'); this.tilesEl = q('.map-tiles'); this.rastersEl = q('.map-rasters'); this.ov = q('.map-ov');
+      this.pops = q('.map-pops'); this.chipEl = q('.map-chip'); this.hintEl = q('.map-hint');
+      this.legendEl = q('.map-legend'); this.attrEl = q('.map-attr');
+      this.M = { z: 15, cx: 0, cy: 0, ox: 0, oy: 0, w: 0, h: 0 };
       this.scene = {};
-      this.layer = null;
-      this.old = [];
-      this.fitted = false;
-      this.routeEls = null;
+      this.layer = null; this.old = []; this.fitted = false;
       this._wire();
       if (window.ResizeObserver) new ResizeObserver(() => this._resize()).observe(host);
       else addEventListener('resize', () => this._resize());
+    }
+
+    /* ----- linking (before/after panes share one view) ----- */
+    link(other) { if (!this.linked.includes(other)) this.linked.push(other); if (!other.linked.includes(this)) other.linked.push(this); }
+    _broadcast() {
+      if (this._echo) return;
+      for (const m of this.linked) {
+        if (!m.M.w) continue;
+        m._echo = true;
+        m._setView(this.M.z, this.M.cx, this.M.cy);
+        m._echo = false;
+      }
     }
 
     /* ----- view ----- */
@@ -126,71 +168,79 @@
       const M = this.M, changed = w !== M.w || h !== M.h;
       M.w = w; M.h = h;
       if (!this.fitted) return this.fit();
-      if (changed) { this.fit(); }
+      if (changed) { this._apply(); this._tiles(); }
     }
-    _points() {
-      const sc = this.scene, P = [], R = sc.routes;
-      const withRoutes = this.mode === 'demo' || (sc.showRoutes !== false && sc.searched !== false && sc.state !== 'no_route');
-      if (R && withRoutes) ['shortest', 'lower_risk'].forEach((k) => (R[k].path || []).forEach((p) => P.push(p)));
-      (sc.plannedRoute?.path || []).forEach((p) => P.push(p));
-      if (sc.start) P.push([sc.start.lat, sc.start.lon]);
-      if (sc.end) P.push([sc.end.lat, sc.end.lon]);
-      if (!R && !sc.start && !sc.end && sc.currentLocation) P.push([sc.currentLocation.lat,sc.currentLocation.lon]);
-      if(this.mode==='picker'){(sc.hazards||[]).forEach(h=>P.push([h.lat,h.lon]));if(sc.pin)P.push([sc.pin.lat,sc.pin.lon]);}
-      if(this.mode==='simulation'){
-        (sc.roads?.features||[]).forEach(feature=>(feature.geometry?.coordinates||[]).forEach(p=>P.push([p[1],p[0]])));
-        (sc.plannedRoute?.path||[]).forEach(p=>P.push(p));
-        [sc.start,sc.end].forEach(p=>{if(p)P.push([p.lat,p.lon]);});
-      }
-      if (!P.length) P.push([12.9335, 77.6225]);
+    points() {
+      const sc = this.scene, P = [];
+      const add = (path) => (path || []).forEach((p) => P.push(p));
+      if (sc.fitTo) { add(sc.fitTo); return P; }
+      add(sc.route?.path); add(sc.ghost?.path);
+      (sc.closures || []).forEach((c) => add(c.path));
+      [sc.start, sc.end, sc.pin].forEach((p) => { if (p) P.push([p.lat, p.lon]); });
+      if (!P.length && sc.roads) sc.roads.forEach((r) => add(r));
+      if (!P.length && sc.currentLocation) P.push([sc.currentLocation.lat, sc.currentLocation.lon]);
+      if (!P.length && sc.reports?.length && this.opts.fitReports) sc.reports.forEach((r) => P.push([r.lat, r.lon]));
       return P;
     }
-    centerOn(lat,lon) {
-      const center=proj(lat,lon,16);
-      this.fitted=true;
-      this._setView(16,center[0],center[1]);
+    /** Visible area as [south, west, north, east] and the view centre. */
+    viewBounds() {
+      const M = this.M, a = unproj(M.cx - M.w / 2, M.cy - M.h / 2, M.z), b = unproj(M.cx + M.w / 2, M.cy + M.h / 2, M.z);
+      return { bbox: [b[0], a[1], a[0], b[1]], center: unproj(M.cx, M.cy, M.z), zoom: M.z };
     }
-    fit(smooth) {
-      const M = this.M;
-      if (!M.w) return;
-      let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
-      this._points().forEach((p) => { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); });
-      const pad = clamp(Math.min(M.w, M.h) * 0.12, 28, 80);
-      let z = ZMAX;
-      for (; z > ZMIN; z--) {
-        const a = proj(la1, lo0, z), b = proj(la0, lo1, z);
-        if (b[0] - a[0] <= M.w - 2 * pad && b[1] - a[1] <= M.h - 2 * pad) break;
-      }
-      const c = proj((la0 + la1) / 2, (lo0 + lo1) / 2, z);
-      if (smooth && this.fitted && z === M.z && !reduced()) return this._glide(c[0], c[1]);
+    centerOn(lat, lon, z = 16) {
+      const c = proj(lat, lon, z);
       this.fitted = true;
       this._setView(z, c[0], c[1]);
+      this._broadcast();
+    }
+    fit(smooth, pts) {
+      const M = this.M;
+      if (!M.w) return;
+      const P = pts || this.points();
+      if (!P.length) P.push(this.opts.home || [12.9352, 77.6245]);
+      let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+      P.forEach((p) => { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); });
+      const pad = clamp(Math.min(M.w, M.h) * 0.12, 32, 90);
+      let z = P.length === 1 ? 16 : 17;
+      for (; z > ZMIN; z--) {
+        const a = proj(la1, lo0, z), b = proj(la0, lo1, z);
+        if (b[0] - a[0] <= M.w - 2 * pad && b[1] - a[1] <= M.h - 2 * pad - 40) break;
+      }
+      const c = proj((la0 + la1) / 2, (lo0 + lo1) / 2, z);
+      this.fitted = true;
+      if (smooth && z === M.z && !reduced()) this._glide(c[0], c[1]);
+      else this._setView(z, c[0], c[1]);
+      this._broadcast();
     }
     _setView(z, cx, cy) {
       const M = this.M;
       M.z = z; M.cx = cx; M.cy = cy; M.ox = Math.round(cx); M.oy = Math.round(cy);
-      this._apply();
-      this._placeLayers();
-      this._tiles();
-      this.draw();
+      this._apply(); this._placeLayers(); this._tiles(); this.draw();
     }
     _apply() {
       const M = this.M;
       this.world.style.transform = `translate3d(${M.w / 2 + M.ox - M.cx}px,${M.h / 2 + M.oy - M.cy}px,0)`;
     }
-    _glide(tx, ty, dur = 380) {
+    _pan() { this._apply(); this._queueTiles(); this._broadcastPan(); }
+    _broadcastPan() {
+      if (this._echo) return;
+      for (const m of this.linked) {
+        if (m.M.z !== this.M.z) { this._broadcast(); return; }
+        m.M.cx = this.M.cx; m.M.cy = this.M.cy; m._apply(); m._queueTiles();
+      }
+    }
+    _glide(tx, ty, dur = 360) {
       cancelAnimationFrame(this._anim);
       const M = this.M, fx = M.cx, fy = M.cy, t0 = performance.now();
       const step = (now) => {
         const p = Math.min(1, (now - t0) / dur), e = 1 - (1 - p) ** 3;
         M.cx = lerp(fx, tx, e); M.cy = lerp(fy, ty, e);
-        this._apply(); this._queueTiles();
+        this._pan();
         if (p < 1) this._anim = requestAnimationFrame(step);
       };
       this._anim = requestAnimationFrame(step);
     }
-    panBy(dx, dy) { if (reduced()) { this.M.cx += dx; this.M.cy += dy; this._apply(); this._tiles(); } else this._glide(this.M.cx + dx, this.M.cy + dy, 220); }
-
+    panBy(dx, dy) { if (reduced()) { this.M.cx += dx; this.M.cy += dy; this._pan(); } else this._glide(this.M.cx + dx, this.M.cy + dy, 220); }
     zoomBy(dz, ax, ay) {
       const M = this.M;
       const nz = clamp(M.z + dz, ZMIN, ZMAX);
@@ -201,11 +251,10 @@
       const s = 2 ** dz, wx = M.cx + ax - M.w / 2, wy = M.cy + ay - M.h / 2;
       const ncx = wx * s - (ax - M.w / 2), ncy = wy * s - (ay - M.h / 2);
       const base = `translate(${M.w / 2 + M.ox - M.cx}px,${M.h / 2 + M.oy - M.cy}px)`;
-      const done = () => { this._zooming = false; this._setView(nz, ncx, ncy); };
+      const done = () => { this._zooming = false; this._setView(nz, ncx, ncy); this._broadcast(); };
       if (reduced()) return done();
-      this._zooming = true;
-      SN.tip.hide();
-      const t0 = performance.now(), dur = 280;
+      this._zooming = true; SN.tip.hide();
+      const t0 = performance.now(), dur = 240;
       const step = (now) => {
         const p = Math.min(1, (now - t0) / dur), e = 1 - (1 - p) ** 3, k = s ** e;
         this.world.style.transform = `translate(${ax}px,${ay}px) scale(${k}) translate(${-ax}px,${-ay}px) ${base}`;
@@ -214,59 +263,56 @@
       requestAnimationFrame(step);
     }
 
-    /* ----- tiles (cross-faded layers, one per zoom/theme) ----- */
+    /* ----- basemap ----- */
+    setBasemap(b) {
+      const key = typeof b === 'object' ? 'wb' + b.wayback : b;
+      if (key === this._bmKey) return;
+      this.basemap = b; this._bmKey = key;
+      this._tiles();
+    }
+    _source() {
+      const b = this.basemap;
+      if (b && typeof b === 'object') return { key: 'wb' + b.wayback, max: 17, url: waybackURL(b.wayback), attr: 'Imagery © Esri World Imagery Wayback, Maxar', cls: 'sat' };
+      const s = BASEMAPS[b] || BASEMAPS.streets;
+      return { key: b + (C.dark ? 'd' : 'l'), max: s.max, url: (z, x, y) => s.url(z, x, y, C.dark), attr: s.attr, cls: b === 'streets' ? 'streets' : b === 'satellite' ? 'sat' : 'light' };
+    }
+
+    /* ----- tiles ----- */
     _layerTransform(L) {
       const M = this.M, s = 2 ** (M.z - L.z);
       L.el.style.transform = `translate(${L.ox * s - M.ox}px,${L.oy * s - M.oy}px) scale(${s})`;
     }
-    _placeLayers() {
-      if (this.layer) this._layerTransform(this.layer);
-      this.old.forEach((L) => this._layerTransform(L));
-    }
-    _clearLayers() {
-      if (this.layer) this.layer.el.remove();
-      this.old.forEach((L) => L.el.remove());
-      this.layer = null; this.old = [];
-    }
+    _placeLayers() { if (this.layer) this._layerTransform(this.layer); this.old.forEach((L) => this._layerTransform(L)); }
+    _clearLayers() { if (this.layer) this.layer.el.remove(); this.old.forEach((L) => L.el.remove()); this.layer = null; this.old = []; }
     _retire(L) {
       while (this.old.length > 1) this.old.shift().el.remove();
       this.old.push(L);
-      const kill = () => {
-        if (!L.el.isConnected) return;
-        L.el.style.opacity = '0';
-        setTimeout(() => { L.el.remove(); this.old = this.old.filter((x) => x !== L); }, 450);
-      };
-      L.kill = kill;
-      setTimeout(kill, 1400);
+      const kill = () => { if (!L.el.isConnected) return; L.el.style.opacity = '0'; setTimeout(() => { L.el.remove(); this.old = this.old.filter((x) => x !== L); }, 420); };
+      L.kill = kill; setTimeout(kill, 1400);
     }
-    _queueTiles() {
-      if (this._tq) return;
-      this._tq = requestAnimationFrame(() => { this._tq = 0; this._tiles(); });
-    }
+    _queueTiles() { if (this._tq) return; this._tq = requestAnimationFrame(() => { this._tq = 0; this._tiles(); }); }
     _tiles() {
       const M = this.M, sc = this.scene;
       if (!M.w) return;
-      if (sc.offline || navigator.onLine === false) {
-        this._clearLayers();
-        this._chip('Offline map · showing routes without tiles', true);
-        this.attrEl.textContent = '';
-        return;
+      if (this.opts.onView) this.opts.onView();
+      if (SN.settings?.offline || navigator.onLine === false) {
+        this._clearLayers(); this.attrEl.textContent = '';
+        this._chip('Offline · map tiles hidden'); return;
       }
-      const tz = Math.min(M.z, TILE_MAX), f = 2 ** (M.z - tz);
-      const style = C.dark ? 'dark' : 'light', key = style + tz;
+      const src = this._source();
+      const tz = Math.min(M.z, src.max), f = 2 ** (M.z - tz), key = src.key + tz;
       let L = this.layer;
       if (!L || L.key !== key) {
-        const el = document.createElement('div');
-        el.className = 'tile-layer';
-        this.tilesEl.appendChild(el);
-        const NL = { key, z: tz, style, ox: M.ox / f, oy: M.oy / f, el, imgs: new Map(), loaded: 0 };
+        const layerEl = document.createElement('div');
+        layerEl.className = 'tile-layer ' + src.cls + (sc.dimTiles ? ' dim' : '');
+        this.tilesEl.appendChild(layerEl);
+        const NL = { key, z: tz, ox: M.ox / f, oy: M.oy / f, el: layerEl, imgs: new Map(), loaded: 0, src };
         if (L) this._retire(L);
         this.layer = L = NL;
         this._layerTransform(L);
-        setTimeout(() => { if (this.layer === L && L.loaded === 0 && !this.scene.offline) this._chip('Offline map · showing routes without tiles', true); }, 4500);
       }
-      if (this.chipEl.dataset.offline && L.loaded) this._chip('');
-      this.attrEl.textContent = ATTRIBUTION;
+      if (this.chipEl.dataset.offline) this._chip('');
+      this.attrEl.textContent = src.attr;
       const max = 2 ** tz, cx = M.cx / f, cy = M.cy / f, hw = M.w / 2 / f, hh = M.h / 2 / f;
       const x0 = Math.floor((cx - hw) / TS) - 1, x1 = Math.floor((cx + hw) / TS) + 1;
       const y0 = Math.floor((cy - hh) / TS) - 1, y1 = Math.floor((cy + hh) / TS) + 1;
@@ -279,47 +325,31 @@
           if (L.imgs.has(k)) continue;
           const wx = ((tx % max) + max) % max, img = new Image();
           img.alt = ''; img.decoding = 'async'; img.draggable = false;
-          img.style.left = tx * TS - L.ox + 'px';
-          img.style.top = ty * TS - L.oy + 'px';
-          img.onload = () => {
-            img.classList.add('ok'); L.loaded++;
-            if (this.layer === L && this.chipEl.dataset.offline) this._chip('');
-            if (L.loaded >= 6 && this.layer === L) this.old.forEach((o) => o.kill && setTimeout(o.kill, 250));
-          };
+          img.style.left = tx * TS - L.ox + 'px'; img.style.top = ty * TS - L.oy + 'px';
+          img.onload = () => { img.classList.add('ok'); L.loaded++; if (L.loaded >= 6 && this.layer === L) this.old.forEach((o) => o.kill && setTimeout(o.kill, 200)); };
           img.onerror = () => img.remove();
-          img.src = tileURL(style === 'dark', tz, wx, ty);
-          L.el.appendChild(img);
-          L.imgs.set(k, img);
+          img.src = L.src.url(tz, wx, ty);
+          L.el.appendChild(img); L.imgs.set(k, img);
         }
       }
-      if (L.imgs.size > want.size * 2.5) {
-        for (const [k, img] of L.imgs) if (!want.has(k)) { img.remove(); L.imgs.delete(k); }
-      }
+      if (L.imgs.size > want.size * 2.5) for (const [k, img] of L.imgs) if (!want.has(k)) { img.remove(); L.imgs.delete(k); }
     }
-    _chip(text, offline) {
+    _chip(text) {
       const c = this.chipEl;
       if (!text) { c.hidden = true; delete c.dataset.offline; return; }
-      c.textContent = text; c.hidden = false;
-      if (offline) c.dataset.offline = '1';
+      c.textContent = text; c.hidden = false; c.dataset.offline = '1';
     }
-    _hint() {
-      this.hintEl.textContent = `Hold ${isMac ? '⌘' : 'Ctrl'} and scroll to zoom`;
-      this.hintEl.classList.add('on');
-      clearTimeout(this._ht);
-      this._ht = setTimeout(() => this.hintEl.classList.remove('on'), 1300);
-    }
-    themeChanged() { this._tiles(); this.draw(); }
+    themeChanged() { this._bmKey = null; this._tiles(); this.draw(); }
 
     /* ----- input ----- */
     _wire() {
       const host = this.host;
       let down = null, moved = false, samples = [];
       host.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.target.closest('button, a, input')) return;
+        if (e.button !== 0 || e.target.closest('button, a, input, .map-pop')) return;
         cancelAnimationFrame(this._anim);
         down = { x: e.clientX, y: e.clientY, cx: this.M.cx, cy: this.M.cy, id: e.pointerId };
-        moved = false;
-        samples = [[performance.now(), e.clientX, e.clientY]];
+        moved = false; samples = [[performance.now(), e.clientX, e.clientY]];
       });
       host.addEventListener('pointermove', (e) => {
         if (!down || e.pointerId !== down.id || this._zooming) return;
@@ -329,10 +359,8 @@
           try { host.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
         }
         if (moved) {
-          this.M.cx = down.cx - dx; this.M.cy = down.cy - dy;
-          this._apply(); this._queueTiles();
-          samples.push([performance.now(), e.clientX, e.clientY]);
-          if (samples.length > 8) samples.shift();
+          this.M.cx = down.cx - dx; this.M.cy = down.cy - dy; this._pan();
+          samples.push([performance.now(), e.clientX, e.clientY]); if (samples.length > 8) samples.shift();
         }
       });
       const up = (e) => {
@@ -340,29 +368,26 @@
         const wasMoved = moved;
         down = null; host.classList.remove('is-drag');
         if (wasMoved) return this._fling(samples);
-        if (this.onPick && e.type === 'pointerup' && !e.target.closest('button, a, input')) {
+        if (this.onPick && e.type === 'pointerup' && !e.target.closest('button, a, input, .map-pop, .hit, .rank-badge')) {
           const r = host.getBoundingClientRect();
-          const wx = this.M.cx + e.clientX - r.left - this.M.w / 2, wy = this.M.cy + e.clientY - r.top - this.M.h / 2;
-          const ll = unproj(wx, wy, this.M.z);
-          if (this.mode === 'picker') this.scene.pin = { lat: ll[0], lon: ll[1] };
-          this.draw({ dropPin: true });
-          if (this.onPick) this.onPick(ll[0], ll[1]);
+          const ll = unproj(this.M.cx + e.clientX - r.left - this.M.w / 2, this.M.cy + e.clientY - r.top - this.M.h / 2, this.M.z);
+          this.onPick(ll[0], ll[1]);
         }
       };
       host.addEventListener('pointerup', up);
       host.addEventListener('pointercancel', up);
       host.addEventListener('wheel', (e) => {
-        if (!(e.ctrlKey || e.metaKey)) return this._hint();
+        if (e.target.closest('.map-pop')) return;
         e.preventDefault();
         this._wacc = (this._wacc || 0) + e.deltaY * (e.deltaMode ? 30 : 1);
-        if (Math.abs(this._wacc) >= 50) {
+        if (Math.abs(this._wacc) >= 60) {
           const r = host.getBoundingClientRect();
           this.zoomBy(this._wacc < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
           this._wacc = 0;
         }
       }, { passive: false });
       host.addEventListener('dblclick', (e) => {
-        if (e.target.closest('.map-ctrls')) return;
+        if (e.target.closest('.map-zoom, .map-pop')) return;
         const r = host.getBoundingClientRect();
         this.zoomBy(e.shiftKey ? -1 : 1, e.clientX - r.left, e.clientY - r.top);
       });
@@ -380,6 +405,10 @@
       });
       host.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => this.zoomBy(+b.dataset.z)));
       host.querySelector('[data-fit]').addEventListener('click', () => this.fit(true));
+      this.pops.addEventListener('click', (e) => {
+        const x = e.target.closest('[data-pop-close]');
+        if (x) { this.scene.popup = null; this.draw(); this.opts.onPopupClose && this.opts.onPopupClose(); }
+      });
     }
     _fling(s) {
       const b = s[s.length - 1], a = s.find((p) => p[0] >= b[0] - 100) || s[0], dt = b[0] - a[0];
@@ -389,7 +418,7 @@
         const d = Math.min(32, now - last); last = now;
         this.M.cx -= vx * d; this.M.cy -= vy * d;
         const f = Math.pow(0.93, d / 16); vx *= f; vy *= f;
-        this._apply(); this._queueTiles();
+        this._pan();
         if (Math.hypot(vx, vy) > 0.02) this._anim = requestAnimationFrame(step);
       };
       this._anim = requestAnimationFrame(step);
@@ -398,199 +427,186 @@
     /* ----- overlay ----- */
     _rel(lat, lon) { const p = proj(lat, lon, this.M.z); return [p[0] - this.M.ox, p[1] - this.M.oy]; }
     _d(path) { return 'M' + path.map((p) => { const q = this._rel(p[0], p[1]); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('L'); }
-    _geoPath(features) {
-      return (features || []).map((feature) => {
-        const coordinates = feature.geometry && feature.geometry.coordinates;
-        if (feature.geometry?.type !== 'LineString' || !coordinates?.length) return '';
-        return this._d(coordinates.map((point) => [point[1], point[0]]));
-      }).join('');
+    _line(g, path, stroke, width, extra = {}) {
+      if (!path || path.length < 2) return null;
+      return el('path', { d: this._d(path), stroke, 'stroke-width': width, ...extra }, g);
+    }
+    _cased(g, path, color, width, extra = {}) {
+      this._line(g, path, C.halo, width + 4, { 'stroke-opacity': 0.95 });
+      return this._line(g, path, color, width, extra);
     }
 
-    draw(o = {}) {
+    draw() {
       const sc = this.scene, ov = this.ov;
       ov.textContent = '';
-      this.routeEls = null;
-      if(this.mode==='simulation')this._simulationLayer(sc);
-      if (this.mode === 'picker' && sc.plannedRoute?.path?.length) {
-        svg('path', {
-          d: this._d(sc.plannedRoute.path), fill: 'none', stroke: '#8B5CF6',
-          'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-          'pointer-events': 'none',
-        }, ov);
+      this.pops.textContent = '';
+      if (!this.M.w) return;
+      this._rasters([...(sc.rasters || []), ...(this.extraRasters || [])]);
+      const g = el('g', {}, ov);
+
+      // network roads (single combined path for speed)
+      if (sc.roads?.length && this.M.z >= 14) {
+        const d = sc.roads.map((p) => this._d(p)).join('');
+        el('path', { d, stroke: C.road, 'stroke-width': this.M.z >= 16 ? 1.6 : 1, 'stroke-opacity': 0.55 }, g);
       }
-      if (sc.hazardPath?.length > 1) {
-        svg('path', {
-          d: this._d(sc.hazardPath), fill: 'none', stroke: '#8B5CF6',
-          'stroke-width': 7, 'stroke-opacity': 0.55, 'stroke-dasharray': '9 6',
-          'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-          'pointer-events': 'none',
-        }, ov);
-      }
-      const R = SN.computeRoutes(sc);
-      const showR = R && !sc.loading && sc.showRoutes !== false && sc.searched !== false && sc.state !== 'no_route';
-      if (showR) {
-        const g = svg('g', { class: 'routes' + (o.animate && !reduced() ? ' fade-in' : '') }, ov);
-        this.routeEls = {};
-        const order = sc.sel === 'short' ? ['low', 'short'] : ['short', 'low'];
-        order.forEach((k) => {
-          const sel = sc.sel === k, col = sel ? C.safe : C.info;
-          const d = this._d(R[k].path), w = sel ? 7 : 4.5;
-          const halo = svg('path', { d, class: 'rt-halo', stroke: col, 'stroke-width': w * 3.4, 'stroke-opacity': sel ? 0.3 : 0.1 }, g);
-          const casing = svg('path', { d, class: 'rt-case', stroke: C.halo, 'stroke-width': w + 4, 'stroke-opacity': sel ? 0.95 : 0.7 }, g);
-          const main = svg('path', { d, class: 'rt-main', stroke: col, 'stroke-width': w, 'stroke-opacity': sel ? 1 : 0.92 }, g);
-          if (!sel) main.setAttribute('stroke-dasharray', `0.1 ${(w * 2.3).toFixed(1)}`);
-          const hit = svg('path', { d, class: 'rt-hit' }, g);
-          hit.addEventListener('click', () => this.onSelect && this.onSelect(k));
-          hit.addEventListener('pointermove', (e) => {
-            const m = SN.computeRoutes(this.scene)[k];
-            SN.tip.show(e, `<b>${sel?'Selected route':'Alternate route'}</b> · ${Math.round(m.d)} m`);
-          });
-          hit.addEventListener('pointerleave', SN.tip.hide);
-          this.routeEls[k] = { halo, casing, main, hit };
-          if (sel && o.animate && !reduced()) {
-            try {
-              const len = main.getTotalLength();
-              main.style.strokeDasharray = len; main.style.strokeDashoffset = len;
-              main.getBoundingClientRect();
-              main.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.65,0,.35,1)';
-              main.style.strokeDashoffset = '0';
-              setTimeout(() => { main.style.strokeDasharray = ''; main.style.transition = ''; }, 1200);
-            } catch (_) { /* ignore */ }
+      // generic styled lines: usage heat, change status, single points of failure ...
+      (sc.lines || []).forEach((ln) => {
+        const extra = { 'stroke-opacity': ln.opacity ?? 0.95 };
+        if (ln.dash) extra['stroke-dasharray'] = ln.dash;
+        const node = ln.cased ? this._cased(g, ln.path, ln.color, ln.width || 4, extra) : this._line(g, ln.path, ln.color, ln.width || 3, extra);
+        if (ln.tip || ln.onClick) {
+          const hit = this._line(g, ln.path, 'transparent', Math.max(12, (ln.width || 3) + 8), { class: 'hit' });
+          if (hit) {
+            if (ln.tip) { hit.addEventListener('pointermove', (e) => SN.tip.show(e, ln.tip)); hit.addEventListener('pointerleave', SN.tip.hide); }
+            if (ln.onClick) { hit.style.cursor = 'pointer'; hit.addEventListener('click', (e) => { e.stopPropagation(); ln.onClick(ln); }); }
+          }
+        }
+        return node;
+      });
+      // critical corridors
+      (sc.critical || []).forEach((road) => {
+        const color = road.rank <= 3 ? C.closed : '#E5892B';
+        const w = road.selected ? 9 : 6;
+        road.paths.forEach((p) => {
+          this._cased(g, p, color, w, { 'stroke-opacity': road.selected ? 1 : 0.9 });
+          const hit = this._line(g, p, 'transparent', 1, { class: 'hit' });
+          if (hit) {
+            hit.addEventListener('click', () => this.opts.onCritical && this.opts.onCritical(road));
+            hit.addEventListener('pointermove', (e) => SN.tip.show(e, `<b>#${road.rank} ${esc(road.name)}</b><br>${esc(road.tip || '')}`));
+            hit.addEventListener('pointerleave', SN.tip.hide);
           }
         });
+      });
+      // faint reference of the original route (on the "after" pane)
+      if (sc.ghost?.path?.length > 1) this._line(g, sc.ghost.path, C.route, 4, { 'stroke-opacity': 0.35, 'stroke-dasharray': '2 7' });
+      // main route
+      if (sc.route?.path?.length > 1) {
+        const color = sc.route.kind === 'new' ? C['route-new'] : C.route;
+        this._line(g, sc.route.path, color, 16, { 'stroke-opacity': 0.14 });
+        const key = sc.route.path.length + ':' + sc.route.path[0] + ':' + sc.route.path[sc.route.path.length - 1];
+        const fresh = key !== this._routeKey && !reduced();
+        this._routeKey = key;
+        this._cased(g, sc.route.path, color, 6, fresh ? { pathLength: 1, class: 'draw-in' } : {});
       }
+      if (sc.altRoute?.path?.length > 1) this._cased(g, sc.altRoute.path, C.muted, 4, { 'stroke-dasharray': '1 8' });
+      if (sc.detourReturn?.length > 1) this._line(g, sc.detourReturn, C.warn, 4, { 'stroke-dasharray': '7 5' });
+      // closures / blocked segments
+      (sc.closures || []).forEach((c) => {
+        this._line(g, c.path, C.halo, 11);
+        this._line(g, c.path, C.closed, 7, c.dashed ? { 'stroke-dasharray': '10 6' } : {});
+        if (c.marker !== false) {
+          const mid = pathMid(c.path); if (!mid) return;
+          const q = this._rel(mid[0], mid[1]);
+          const mk = el('g', { transform: `translate(${q[0]},${q[1]})` }, g);
+          el('circle', { r: 11, fill: C.closed, stroke: C.halo, 'stroke-width': 2.5 }, mk);
+          el('path', { d: 'M-4,-4L4,4M4,-4L-4,4', stroke: '#fff', 'stroke-width': 2.4 }, mk);
+          if (c.label) {
+            mk.style.cursor = 'default';
+            mk.addEventListener('pointermove', (e) => SN.tip.show(e, esc(c.label)));
+            mk.addEventListener('pointerleave', SN.tip.hide);
+          }
+        }
+      });
+      // inspected road
+      if (sc.highlight?.length > 1) {
+        this._line(g, sc.highlight, C.accent, 14, { 'stroke-opacity': 0.25 });
+        this._line(g, sc.highlight, C.accent, 5);
+      }
+      // provider incidents
+      (sc.incidents || []).forEach((inc) => {
+        const kind = inc.kind || (inc.closure ? 'closure' : incidentKind(inc.categories));
+        const [ic, color, what] = KINDS[kind];
+        if (inc.path.length > 1) this._line(g, inc.path, color, 4.5, { 'stroke-dasharray': kind === 'closure' ? null : '6 5', 'stroke-opacity': 0.9 });
+        const mid = inc.path[Math.floor(inc.path.length / 2)], q = this._rel(mid[0], mid[1]);
+        const mk = el('g', { transform: `translate(${q[0]},${q[1]})`, class: 'inc-mk' }, g);
+        el('circle', { r: 12, fill: color, stroke: '#fff', 'stroke-width': 2.5 }, mk);
+        el('use', { href: `#i-${ic}`, x: -7.5, y: -7.5, width: 15, height: 15, class: 'mk-ic' }, mk);
+        mk.addEventListener('pointermove', (e) => SN.tip.show(e, `<b>${esc(inc.label || what)}</b><br>${esc(what)} · TomTom live traffic`));
+        mk.addEventListener('pointerleave', SN.tip.hide);
+      });
+      // community reports
+      (sc.reports || []).forEach((h) => {
+        const q = this._rel(h.lat, h.lon);
+        const mk = el('g', { transform: `translate(${q[0]},${q[1]})`, style: 'cursor:pointer' }, g);
+        const inner = el('g', { class: h._drop ? 'drop-in' : null, opacity: h.status === 'resolved' ? 0.45 : 1 }, mk);
+        const [ric, col] = KINDS[incidentKind(null, h.hazard_type)];
+        el('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6, fill: col, stroke: '#fff', 'stroke-width': 2.5, 'stroke-dasharray': h.status === 'new' ? '4 2.5' : null }, inner);
+        el('use', { href: `#i-${ric}`, x: -7, y: -7, width: 14, height: 14, class: 'mk-ic' }, inner);
+        mk.addEventListener('pointermove', (e) => SN.tip.show(e, `<b>${esc(h.label)}</b> · ${h.status === 'new' ? 'unverified' : esc(h.status)}${h.address ? '<br>' + esc(h.address) : ''}`));
+        mk.addEventListener('pointerleave', SN.tip.hide);
+        mk.addEventListener('click', (e) => { e.stopPropagation(); this.opts.onReport && this.opts.onReport(h); });
+      });
+      // rank badges for critical corridors
+      (sc.critical || []).forEach((road) => {
+        const mid = road.mid; if (!mid) return;
+        const q = this._rel(mid[0], mid[1]);
+        const b = el('g', { class: 'rank-badge', transform: `translate(${q[0]},${q[1]})` }, g);
+        el('circle', { r: 10, fill: road.rank <= 3 ? C.closed : '#E5892B', stroke: '#fff', 'stroke-width': 2 }, b);
+        el('text', { fill: '#fff' }, b).textContent = road.rank;
+        b.addEventListener('click', () => this.opts.onCritical && this.opts.onCritical(road));
+      });
       if (sc.currentLocation) {
-        const q=this._rel(sc.currentLocation.lat,sc.currentLocation.lon);
-        svg('circle',{cx:q[0],cy:q[1],r:10,fill:'#2563eb',stroke:'#fff','stroke-width':3},ov);
+        const q = this._rel(sc.currentLocation.lat, sc.currentLocation.lon);
+        el('circle', { cx: q[0], cy: q[1], r: 9, fill: '#2F6FEB', 'fill-opacity': 0.2, class: 'pulse' }, g);
+        el('circle', { cx: q[0], cy: q[1], r: 6.5, fill: '#2F6FEB', stroke: '#fff', 'stroke-width': 2.5 }, g);
       }
-      if (sc.previewHazard) {
-        const q=this._rel(sc.previewHazard.lat,sc.previewHazard.lon);
-        const g=svg('g',{'class':'preview-hazard',transform:`translate(${q[0]},${q[1]})`},ov);
-        svg('circle',{r:12,fill:'#dc2626',stroke:'#fff','stroke-width':3},g);
-        svg('text',{y:5,'text-anchor':'middle',fill:'#fff','font-weight':'bold','font-size':17},g).textContent='!';
-      }
-      const detour=sc.routes?.[sc.sel==='short'?'shortest':'lower_risk']?.detour;
-      if (detour?.turnaround) {
-        const q=this._rel(...detour.turnaround);
-        svg('text',{x:q[0],y:q[1]-12,fill:'#f59e0b','font-size':28,'text-anchor':'middle'},ov).textContent='\u21b6';
-        if(detour.return_geometry?.length)svg('path',{d:this._d(detour.return_geometry),fill:'none',stroke:'#f59e0b','stroke-width':4,'stroke-dasharray':'7 5'},ov);
-      }
-      // start / end
-      [[sc.start, 'Start', 'start'], [sc.end, 'End', 'end']].forEach(([p, label, cls]) => {
+      // endpoints
+      [[sc.start, 'start'], [sc.end, 'end']].forEach(([p, kind]) => {
         if (!p) return;
         const q = this._rel(p.lat, p.lon);
-        const g = svg('g', { class: 'mk mk-' + cls, transform: `translate(${q[0]},${q[1]})` }, ov);
-        if (cls === 'start') svg('circle', { r: 8.5, fill: '#fff', stroke: C.accent, 'stroke-width': 4 }, g);
+        const mk = el('g', { transform: `translate(${q[0]},${q[1]})` }, g);
+        if (kind === 'start') el('circle', { r: 7.5, fill: '#fff', stroke: C.text, 'stroke-width': 3.5 }, mk);
         else {
-          svg('circle', { r: 14, fill: C.accent, 'fill-opacity': 0.22 }, g);
-          svg('circle', { r: 7.5, fill: C.accent, stroke: '#fff', 'stroke-width': 2.5 }, g);
+          el('path', { d: 'M0,0C-2,-6 -9,-11 -9,-18A9,9 0 1 1 9,-18C9,-11 2,-6 0,0Z', fill: C.closed, stroke: '#fff', 'stroke-width': 2 }, mk);
+          el('circle', { cy: -18, r: 3.2, fill: '#fff' }, mk);
         }
-        svg('text', { y: -18, class: 'mk-label', fill: C.text, stroke: C.halo }, g).textContent = p.label?.split(',')[0] || label;
+        if (p.label) el('text', { y: kind === 'start' ? -14 : -32, class: 'mk-label', fill: C.text, stroke: C.halo }, mk).textContent = p.label.split(',')[0].slice(0, 32);
       });
-      const selectedRoute = sc.routes?.[sc.sel === 'short' ? 'shortest' : 'lower_risk'];
-      const liveIds = new Set(selectedRoute?.traffic_incident_ids || []);
-      for (const incident of sc.routes?.traffic?.incidents || []) {
-        if (!liveIds.has(incident.id)) continue;
-        const geometry = incident.geometry;
-        const path = geometry.type === 'Point' ? [geometry.coordinates] : geometry.coordinates;
-        const [lon, lat] = path[Math.floor(path.length / 2)];
-        const [cx, cy] = this._rel(lat, lon);
-        const color = incident.categories.includes(8) ? '#dc2626' : '#d97706';
-        if (path.length > 1) svg('path', {d: this._d(path.map(([x,y]) => [y,x])),
-          fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-dasharray': '5 5', 'pointer-events': 'none'}, ov);
-        const marker = svg('circle', {cx, cy, r: 7, fill: color, stroke: '#fff', 'stroke-width': 2}, ov);
-        svg('title', {}, marker).textContent = 'TomTom · ' + incident.label;
-      }
-      // hazards
-      (sc.hazards || []).forEach((h) => {
-        const q = this._rel(h.lat, h.lon);
-        const g = svg('g', { class: 'hz', transform: `translate(${q[0]},${q[1]})` }, ov);
-        const inner = svg('g', { class: h._drop ? 'drop-in' : null,opacity:h.status==='resolved'?0.45:1 }, g);
-        svg('circle', { r: 10, fill: C.warn, class: 'hz-ring' }, inner);
-        svg('rect', { x: -7.5, y: -7.5, width: 15, height: 15, rx: 3.5, fill: C.warn, stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': h.status === 'new' ? '3.2 2.4' : null, transform: 'rotate(45)' }, inner);
-        g.addEventListener('pointermove', (e) => SN.tip.show(e, `<b>${esc(h.label)}</b> · ${h.status === 'new' ? 'unverified' : esc(h.status)}`));
-        g.addEventListener('pointerleave', SN.tip.hide);
-      });
-      // picker pin
-      if (sc.pin && this.mode === 'picker') {
+      if (sc.pin) {
         const q = this._rel(sc.pin.lat, sc.pin.lon);
-        const g = svg('g', { 'class':'selected-hazard-pin','data-lat':sc.pin.lat,'data-lon':sc.pin.lon,transform: `translate(${q[0]},${q[1]})` }, ov);
-        const inner = svg('g', { class: o.dropPin ? 'drop-in' : null }, g);
-        svg('circle', { r: 18, fill: C.risk, 'fill-opacity': 0.16, class: 'pin-pulse' }, inner);
-        svg('circle', { r: 13, fill: C.risk, 'fill-opacity': 0.18, stroke: C.risk, 'stroke-width': 2 }, inner);
-        svg('circle', { r: 4.5, fill: C.risk }, inner);
+        const mk = el('g', { transform: `translate(${q[0]},${q[1]})` }, g);
+        const inner = el('g', { class: sc.pin._drop ? 'drop-in' : null }, mk);
+        el('circle', { r: 14, fill: C.accent, 'fill-opacity': 0.18, class: 'pulse' }, inner);
+        el('path', { d: 'M0,0C-2,-6 -9,-11 -9,-18A9,9 0 1 1 9,-18C9,-11 2,-6 0,0Z', fill: C.accent, stroke: '#fff', 'stroke-width': 2 }, inner);
+        el('circle', { cy: -18, r: 3.2, fill: '#fff' }, inner);
+      }
+      if (sc.popup) {
+        const q = this._rel(sc.popup.lat, sc.popup.lon);
+        const pop = document.createElement('div');
+        pop.className = 'map-pop';
+        pop.style.left = q[0] + 'px'; pop.style.top = (q[1] - (sc.popup.offset || 0)) + 'px';
+        pop.innerHTML = `<button type="button" class="icon-btn pop-x" data-pop-close aria-label="Close"><svg class="i i-sm" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>${sc.popup.html}`;
+        this.pops.appendChild(pop);
+        if (sc.popup.onMount) sc.popup.onMount(pop);
       }
       this._legend();
     }
-    _simulationLayer(sc) {
-      const roads = this._geoPath(sc.roads?.features);
-      if (roads) svg('path', {
-        d: roads, fill: 'none', stroke: '#94A3B8', 'stroke-width': 1.5,
-        'stroke-opacity': 0.62, 'pointer-events': 'none',
-      }, this.ov);
-      if (sc.selectedRoad?.geometry) {
-        svg('path', {
-          d: this._d(sc.selectedRoad.geometry.map((point) => [point[1], point[0]])),
-          fill: 'none', stroke: '#F59E0B', 'stroke-width': 7,
-          'stroke-linecap': 'round', 'pointer-events': 'none',
-        }, this.ov);
+    /** Georeferenced images (source imagery, predicted mask). bounds: [west, south, east, north] in WGS84. */
+    _rasters(list) {
+      const keep = new Set();
+      for (const r of list) {
+        keep.add(r.id);
+        let img = this.rastersEl.querySelector(`[data-raster="${r.id}"]`);
+        if (!img) {
+          img = document.createElement('img');
+          img.dataset.raster = r.id; img.alt = ''; img.draggable = false; img.className = 'raster ' + (r.cls || '');
+          this.rastersEl.appendChild(img);
+        }
+        if (img.getAttribute('src') !== r.url) img.src = r.url;
+        const [w, s, e, n] = r.bounds;
+        const a = this._rel(n, w), b = this._rel(s, e);
+        Object.assign(img.style, { left: a[0] + 'px', top: a[1] + 'px', width: (b[0] - a[0]) + 'px', height: (b[1] - a[1]) + 'px', opacity: r.opacity ?? 1 });
+        img.style.imageRendering = r.pixelated && this.M.z >= 17 ? 'pixelated' : 'auto';
       }
-      const result = sc.simulationResult;
-      if (sc.plannedRoute?.path?.length && !sc.closedEdges?.length) {
-        svg('path', {
-          d: this._d(sc.plannedRoute.path), fill: 'none', stroke: '#8B5CF6', 'stroke-width': 5,
-          'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'pointer-events': 'none',
-        }, this.ov);
-      } else if (result) {
-        const original = this._geoPath(result.original_geometry?.features);
-        if (original) svg('path', {
-          d: original, fill: 'none', stroke: '#3B82F6', 'stroke-width': 5,
-          'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'pointer-events': 'none',
-        }, this.ov);
-      }
-      if (!result) return;
-      if (sc.closedEdges?.length) {
-        const alternative = this._geoPath(result.alternative_geometry?.features);
-        if (alternative) svg('path', {
-          d: alternative, fill: 'none', stroke: '#22C55E', 'stroke-width': 5,
-          'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'pointer-events': 'none',
-        }, this.ov);
-      }
-      (result.closed_edges || []).forEach((edge) => {
-        if (!edge.geometry?.length) return;
-        svg('path', {
-          d: this._d(edge.geometry.map((point) => [point[1], point[0]])),
-          fill: 'none', stroke: '#DC2626', 'stroke-width': 7,
-          'stroke-linecap': 'round', 'pointer-events': 'none',
-        }, this.ov);
-      });
-    }
-    /** Update route geometry after the selected path changes. */
-    updateRoutes() {
-      if (!this.routeEls) return this.draw();
-      const R = SN.computeRoutes(this.scene);
-      if (!R) return this.draw();
-      const d = this._d(R.low.path), e = this.routeEls.low;
-      ['halo', 'casing', 'main', 'hit'].forEach((n) => e[n].setAttribute('d', d));
-      e.main.style.strokeDasharray = ''; e.main.style.transition = '';
+      this.rastersEl.querySelectorAll('[data-raster]').forEach((img) => { if (!keep.has(img.dataset.raster)) img.remove(); });
     }
     _legend() {
-      const sc = this.scene;
-      let h;
-      if (this.mode === 'simulation') {
-        h = '<div class="lg-it"><i class="lg-road"></i>Road network</div><div class="lg-it"><i class="lg-plan-route"></i>Selected route</div><div class="lg-it"><i class="lg-low"></i>Route after closure</div><div class="lg-it"><i class="lg-hz"></i>Simulated closure</div>';
-      } else if (this.mode === 'picker') {
-        h = '<div class="lg-it"><i class="lg-pin"></i>Your report location</div><div class="lg-it"><i class="lg-hz"></i>Reported hazard</div>' +
-          (sc.plannedRoute?.path?.length ? '<div class="lg-it"><i class="lg-plan-route"></i>Selected route</div>' : '');
-      } else {
-        h = '<div class="lg-it"><i class="lg-selected"></i>Selected route</div>' +
-          (sc.hazardPath?.length > 1 ? '<div class="lg-it"><i class="lg-hazard-path"></i>Hazard-affected path</div>' : '') +
-          '<div class="lg-it"><i class="lg-alternate"></i>Alternate route</div>' +
-          ((sc.hazards || []).length ? '<div class="lg-it"><i class="lg-hz"></i>Reported hazard</div>' : '');
-      }
+      const items = this.scene.legend || [];
+      const h = items.map(([cls, label]) => `<div class="lg"><i class="${cls}"></i>${esc(label)}</div>`).join('');
       if (h !== this._lg) { this.legendEl.innerHTML = h; this._lg = h; }
     }
   }
 
-  SN.Map = SNMap;
+  SN.Map = RRMap;
+  SN.refreshColors();
 })();

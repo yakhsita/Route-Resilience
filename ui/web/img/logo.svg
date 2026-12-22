@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Route Resilience">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1F3B73"/>
+      <stop offset="1" stop-color="#0F1B33"/>
+    </linearGradient>
+    <linearGradient id="path" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <!-- the direct route, blocked -->
+  <path d="M17 47 L47 17" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>
+  <path d="M29 29 l6 6 m0 -6 l-6 6" stroke="#F97362" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- the resilient route around it -->
+  <path d="M17 47 C 17 36, 22 31, 28 44 C 33 54, 46 38, 47 17" fill="none" stroke="url(#path)" stroke-width="4.2" stroke-linecap="round"/>
+  <circle cx="17" cy="47" r="5" fill="#0F1B33" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="47" cy="17" r="5.5" fill="#F7883C" stroke="#FFFFFF" stroke-width="2.5"/>
+</svg>

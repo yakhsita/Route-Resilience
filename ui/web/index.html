@@ -1,382 +1,422 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Route Resilience</title>
-<meta name="description" content="Route planning, hazard reporting, and directed road closure simulation.">
-<meta name="theme-color" content="#070B18">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237C3AED'/%3E%3Cpath d='M9 29 13 3m10 26L19 3' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 5v5m0 5v5m0 5v5' stroke='%23DDD6FE' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M7 19h18' stroke='%23F97316' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="description" content="Route planning around road closures, incident reporting and road-network criticality analysis for Bengaluru.">
+<meta name="theme-color" content="#16181C">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
-<script>try{var t=JSON.parse(localStorage.getItem('sn.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem('rr.theme'));if(t==='dark')document.documentElement.dataset.theme='dark';if(JSON.parse(localStorage.getItem('rr.navCollapsed')))document.documentElement.classList.add('nav-collapsed');}catch(e){}</script>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-<!-- ============ Header ============ -->
-<header class="topbar" id="topbar">
-  <a class="brand" href="#plan" aria-label="Route Resilience home">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#7C3AED"/>
-      <path d="M9 29 13 3m10 26L19 3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-      <path d="M16 5v5m0 5v5m0 5v5" stroke="#DDD6FE" stroke-width="2" stroke-linecap="round"/>
-      <path d="M7 19h18" stroke="#F97316" stroke-width="3" stroke-linecap="round"/>
-    </svg>
-    <span class="brand-text"><span class="brand-name">Route Resilience</span><span class="brand-sub">Road network analysis & resilient routing</span></span>
-  </a>
+<a class="skip" href="#views">Skip to content</a>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <span class="tab-ink" aria-hidden="true"></span>
-    <button class="tab t-plan" role="tab" id="tab-plan" data-tab="plan" aria-controls="view-plan">
-      <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="du" d="M17.5 2.8a3.6 3.6 0 0 0-3.6 3.6c0 2.7 3.6 6.1 3.6 6.1s3.6-3.4 3.6-6.1a3.6 3.6 0 0 0-3.6-3.6z"/><path d="M17.5 2.8a3.6 3.6 0 0 0-3.6 3.6c0 2.7 3.6 6.1 3.6 6.1s3.6-3.4 3.6-6.1a3.6 3.6 0 0 0-3.6-3.6z"/><circle cx="17.5" cy="6.4" r="1.1"/><circle class="du" cx="5.8" cy="18.2" r="2.6"/><circle cx="5.8" cy="18.2" r="2.6"/><path d="M8.6 17.6c3.4-.6 3.1-4.2 6.2-4.9" stroke-dasharray="1.6 2.4"/></svg></span><span class="tab-txt">Plan route</span></button>
-    <button class="tab t-sim" role="tab" id="tab-simulation" data-tab="simulation" aria-controls="view-simulation">
-      <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l3 5h8M3 17h7l3-5"/><path d="m18 8 3 4-3 4"/></svg></span><span class="tab-txt">Simulate roads</span></button>
-    <button class="tab t-report" role="tab" id="tab-report" data-tab="report" aria-controls="view-report">
-      <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 9v5M12 17v1"/></svg></span><span class="tab-txt">Report issue</span></button>
-    <button class="tab t-guardian" role="tab" id="tab-guardian" data-tab="guardian" aria-controls="view-guardian">
-      <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="du" d="M12 3 4.5 6v6c0 4.4 3.2 7.9 7.5 9 4.3-1.1 7.5-4.6 7.5-9V6z"/><path d="M12 3 4.5 6v6c0 4.4 3.2 7.9 7.5 9 4.3-1.1 7.5-4.6 7.5-9V6L12 3z"/><circle cx="12" cy="10" r="2.4"/><path d="M8.3 16.2a4.3 4.3 0 0 1 7.4 0"/></svg></span><span class="tab-txt">Guardian</span></button>
-</nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-traffic" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/></symbol>
+  <symbol id="i-closure" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7 12h10"/></symbol>
+  <symbol id="i-jam" viewBox="0 0 24 24"><path d="M5 16V11l2-4.5h10L19 11v5"/><path d="M4 16h16v2.5H4z"/><circle cx="8" cy="13" r=".6"/><circle cx="16" cy="13" r=".6"/><path d="M6.5 11h11"/></symbol>
+  <symbol id="i-lane" viewBox="0 0 24 24"><path d="M6 3v18M18 3v18"/><path d="M12 3v3M12 9v2"/><path d="m9.5 14.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-hazard" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.3v.2"/></symbol>
+  <symbol id="i-breakdown" viewBox="0 0 24 24"><path d="M4 15V11l2-4h8l2 4v4"/><path d="M3 15h14v2.5H3z"/><path d="M20 5v6M20 14v.2"/></symbol>
+  <symbol id="i-weather" viewBox="0 0 24 24"><path d="M7 15a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 9 3 3 0 0 1 17 15z"/><path d="M8 18.5l-1 2M12 18.5l-1 2M16 18.5l-1 2"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2.5-6.5L14 17v4"/><path d="M8 11.5l2.5-4 3 1.2 2 3.3H18"/><path d="M11.5 14.5l1-6"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3.5 7.5h-7M15 9l-1-3h-2.5"/></symbol>
+  <symbol id="i-scooter" viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="2.8"/><circle cx="18.5" cy="17" r="2.8"/><path d="M8.3 17h6.5l2-7.5H19M14.8 17l-2.3-6H8"/><path d="M16.8 9.5 15.5 5H13"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16.5V12l2-5h12l2 5v4.5"/><path d="M3 16.5h18V19H3z"/><path d="M4.5 12h15"/><circle cx="7.5" cy="14.3" r=".6"/><circle cx="16.5" cy="14.3" r=".6"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="12" cy="10" r="2"/><path d="M7 6.8 10.2 9M17 6.8 13.8 9M12 12v4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 4v15M4.5 7.5 8 4l3.5 3.5M16 20V5M12.5 16.5 16 20l3.5-3.5"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-inspect" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-detour" viewBox="0 0 24 24"><path d="M5 21V10a5 5 0 0 1 5-5h9M15 1.5 19 5l-4 3.5"/><path d="M19 21v-5a4 4 0 0 0-4-4h-2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-cone" viewBox="0 0 24 24"><path d="M4 20h16M7 20l4-15h2l4 15M8.6 14h6.8M9.8 9.5h4.4"/></symbol>
+  <symbol id="i-crash" viewBox="0 0 24 24"><path d="M5 16h14l-1.5-5h-11zM7 16v2.5M17 16v2.5M6.5 11l1.4-4h8.2l1.4 4"/><path d="M3 4l2 2M21 4l-2 2M12 2v2.5"/></symbol>
+  <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3s-6 6.4-6 10.5a6 6 0 0 0 12 0C18 9.4 12 3 12 3Z"/><path d="M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14l4-4 5 5 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-swipe" viewBox="0 0 24 24"><path d="M12 3v18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-turn-l" viewBox="0 0 24 24"><path d="M15 20v-7a4 4 0 0 0-4-4H5M9 5 5 9l4 4"/></symbol>
+  <symbol id="i-turn-r" viewBox="0 0 24 24"><path d="M9 20v-7a4 4 0 0 1 4-4h6M15 5l4 4-4 4"/></symbol>
+  <symbol id="i-straight" viewBox="0 0 24 24"><path d="M12 20V4M7 9l5-5 5 5"/></symbol>
+</svg>
 
-  <div class="top-actions">
-    <a class="avatar-btn" id="profile-btn" href="#profile" aria-label="Profile and sign in" title="Profile">
-      <span class="avatar-ini" id="avatar-ini" hidden></span>
-      <svg class="avatar-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
-    </a>
-    <button class="icon-btn" id="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings" aria-label="Map settings" title="Map settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-    </button>
-    <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch to light theme" title="Switch theme">
-      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
-      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
-    </button>
-    <a class="sos" href="tel:112" aria-label="Call emergency number 112. Opens your phone dialer; no alert is sent.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
-      SOS <b>112</b>
-    </a>
-  </div>
-</header>
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sb-head">
+      <a class="brand" href="#plan" aria-label="Route Resilience">
+        <img src="img/logo.svg" alt="" width="32" height="32">
+        <span class="brand-name">Route Resilience</span>
+      </a>
+      <button class="sb-toggle" id="sb-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true">
+        <svg class="i" aria-hidden="true"><use href="#i-left"/></svg>
+      </button>
+    </div>
+    <nav class="sb-nav">
+      <a class="nav-item" href="#plan" data-view="plan" title="Route planner"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><span class="nav-label">Route planner</span></a>
+      <a class="nav-item" href="#report" data-view="report" title="Incident reports"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span class="nav-label">Incident reports</span><span class="nav-count" id="nav-report-count"></span></a>
+      <a class="nav-item" href="#roads" data-view="roads" title="City roads analyser"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span class="nav-label">City roads analyser</span><span class="nav-count nav-tag" id="nav-ml-tag">U-Net</span></a>
+      <a class="nav-item" href="#cases" data-view="cases" title="Case studies"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="nav-label">Case studies</span></a>
+    </nav>
+    <nav class="sb-nav sb-nav-foot" aria-label="Account">
+      <a class="nav-item" href="#settings" data-view="settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span class="nav-label">Settings</span></a>
+      <a class="nav-item" href="#profile" data-view="profile" title="Profile" id="nav-profile"><span class="nav-avatar" id="nav-avatar"><svg class="i i-sm" aria-hidden="true"><use href="#i-user"/></svg></span><span class="nav-label" id="nav-profile-label">Sign in</span></a>
+    </nav>
+    <div class="sb-area"><b>Bengaluru</b><span class="dot" id="sb-dot"></span><span id="sb-status">Koramangala road graph loaded</span></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
-<!-- ============ Map settings ============ -->
-<div class="popover card" id="settings" role="dialog" aria-label="Map settings" hidden>
-  <div class="pop-head"><h2>Map settings</h2></div>
-  <label class="switch"><span><b>Show hazards on map</b><small>Planner and report maps</small></span><input type="checkbox" id="tg-hazards" checked></label>
-  <label class="switch"><span><b>Force offline map</b><small>Hides map tiles to preview the no-internet fallback</small></span><input type="checkbox" id="tg-offline"></label>
-
-</div>
-
-<main id="main">
-  <!-- ============ Plan route ============ -->
-  <section class="view" id="view-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
-    <div class="integrated-planner">
-      <form class="card search" id="search-form" novalidate>
-        <div class="endpoint-search"><label class="field"><span class="field-dot start" aria-hidden="true"></span>
-          <span class="field-label">Starting point</span>
-          <input aria-describedby="src-coordinates src-results" id="src" name="src" aria-label="Starting point" autocomplete="off" placeholder="Place name or latitude, longitude">
-        </label>
-          <button class="address-search" type="button" hidden data-search="start" aria-label="Show starting point suggestions" title="Address suggestions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <small class="endpoint-coordinates" id="src-coordinates" hidden></small>
-          <div class="address-results" id="src-results" aria-label="Matching addresses" hidden></div></div>
-        <div class="endpoint-actions">
-          <button class="btn ghost" id="use-location" type="button">Use my current location</button>
-          <button type="button" class="swap" id="swap" aria-label="Swap start and destination" title="Swap start and destination">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v15M3.5 7.5 7 4l3.5 3.5M17 20V5M13.5 16.5 17 20l3.5-3.5"/></svg>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open navigation"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="tb-title"><h1 id="view-title">Route planner</h1><span id="view-sub"></span></div>
+      <div class="tb-actions">
+        <div class="sos">
+          <button class="sos-btn" id="sos-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sos-menu">
+            <svg class="i i-sm" aria-hidden="true"><use href="#i-phone"/></svg><span class="sos-label">SOS</span>
+            <svg class="i i-sm chev" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
-        </div>
-        <div class="endpoint-search"><label class="field"><span class="field-dot end" aria-hidden="true"></span>
-          <span class="field-label">Destination</span>
-          <input aria-describedby="dst-coordinates dst-results" id="dst" name="dst" aria-label="Destination" autocomplete="off" placeholder="Place name or latitude, longitude">
-        </label>
-          <button class="address-search" type="button" hidden data-search="end" aria-label="Show destination suggestions" title="Address suggestions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <small class="endpoint-coordinates" id="dst-coordinates" hidden></small>
-          <div class="address-results" id="dst-results" aria-label="Matching addresses" hidden></div></div>
-        <button class="btn primary" id="journey-toggle" type="button">Start journey</button>
-        <button class="btn ghost find" id="find" type="submit"><span class="spinner" aria-hidden="true"></span><span class="find-label">Refresh route</span></button>
-        <p class="form-error" id="search-error" role="alert" hidden></p>
-      </form>
-      <div class="map-slot plan-map-slot">
-        <div id="plan-map" class="map-lg"></div>
-        <div class="map-actions">
-          <button type="button" id="map-location" class="map-action location-action" aria-label="Show my current location" title="Show my current location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-          <button type="button" id="map-reroute" class="map-action reroute-action" aria-label="Reroute around reported hazards" title="Reroute around reported hazards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V9a5 5 0 0 1 5-5h7M14 1l4 3-4 3M18 21v-7a4 4 0 0 0-4-4h-3"/></svg></button>
-          <button type="button" id="map-hazard" class="map-action hazard-action" aria-label="Report road issue" title="Report road issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 9v5M12 17v1"/></svg></button>
-          <button type="button" id="map-road-info" class="map-action road-info-action" aria-label="Inspect road information" title="Inspect road information"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
-        </div>
-      </div>
-      <aside class="panel" id="plan-panel" aria-live="polite" aria-label="Road information and alerts"></aside>
-    </div>
-  </section>
-
-  <!-- ============ Route Resilience closure simulator ============ -->
-  <section class="view" id="view-simulation" role="tabpanel" aria-labelledby="tab-simulation" hidden>
-    <div class="view-head">
-      <h1>Road closure simulator</h1>
-      <p>Choose two points, tap a road segment, and inspect how a hypothetical directed closure changes the route.</p>
-    </div>
-    <div class="note warn">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 17h.01"/></svg>
-      <div><b>Scenario only.</b> Closures here are hypothetical and are not verified real-world incidents. Routing uses the local directed OSM road graph and custom Dijkstra algorithm.</div>
-    </div>
-    <div class="split sim-layout">
-      <div class="sim-map-column">
-        <div class="sim-modebar" role="group" aria-label="Map click action">
-          <button type="button" class="btn ghost is-active" data-sim-mode="start">Set start</button>
-          <button type="button" class="btn ghost" data-sim-mode="destination">Set destination</button>
-          <button type="button" class="btn ghost" data-sim-mode="road">Select road</button>
-        </div>
-        <div class="map-slot"><div id="simulation-map" class="map-lg"></div></div>
-        <p class="fine" id="sim-map-hint" aria-live="polite">Tap the map to set your starting point.</p>
-      </div>
-      <aside class="card sim-panel" aria-live="polite">
-        <div class="sim-network">
-          <span class="label">Koramangala road graph</span>
-          <strong id="sim-network-summary">Loading network…</strong>
-          <span class="fine" id="sim-network-type"></span>
-        </div>
-        <div class="sim-endpoints">
-          <div><span class="field-dot start"></span><span><small>Start</small><b id="sim-start-value">Tap the map</b></span></div>
-          <div><span class="field-dot end"></span><span><small>Destination</small><b id="sim-destination-value">Tap the map</b></span></div>
-        </div>
-        <button type="button" class="btn primary block" id="sim-calculate">Calculate shortest route</button>
-        <section class="sim-selection" id="sim-selection" hidden>
-          <span class="label">Selected road segment</span>
-          <strong id="sim-road-name"></strong>
-          <span class="fine mono" id="sim-road-id"></span>
-          <span class="fine" id="sim-road-direction"></span>
-          <label class="fld" id="sim-direction-field" hidden>
-            <span class="label">Closure scope</span>
-            <select class="input select" id="sim-direction">
-              <option value="one">Selected direction only</option>
-              <option value="both">Both mapped directions</option>
-            </select>
-          </label>
-          <button type="button" class="btn danger block" id="sim-confirm-close">Confirm hypothetical closure</button>
-        </section>
-        <section class="sim-result" id="sim-result" hidden>
-          <h2>Accessibility analysis</h2>
-          <div class="sim-metrics">
-            <div><small>Original route</small><b id="sim-original-distance">—</b></div>
-            <div><small>Scenario route</small><b id="sim-alternative-distance">—</b></div>
-            <div><small>Detour</small><b id="sim-detour">—</b></div>
-          </div>
-          <p class="form-error" id="sim-unreachable" hidden>Destination is unreachable with these closures.</p>
-          <div class="sim-closures-head"><span class="label">Simulated closures</span><button type="button" class="btn ghost" id="sim-reset">Reset scenario</button></div>
-          <ul class="sim-closures" id="sim-closures"></ul>
-        </section>
-        <section class="sim-criticality">
-          <h2>Critical roads</h2>
-          <p class="fine">Sampled journey disruption estimates; not observed traffic volumes.</p>
-          <p class="fine" id="sim-criticality-status">Loading road criticality…</p>
-          <ul class="sim-critical-roads" id="sim-critical-roads"></ul>
-        </section>
-        <p class="fine sim-facility-note">Accessibility is evaluated for the selected start and destination only. Verified hospital or shelter data is not connected.</p>
-        <p class="form-error" id="sim-error" role="alert" hidden></p>
-      </aside>
-    </div>
-  </section>
-
-  <!-- ============ Report hazard ============ -->
-  <section class="view" id="view-report" role="tabpanel" aria-labelledby="tab-report" hidden>
-    <div class="view-head">
-      <h1>Report a road issue</h1>
-      <p>Tap the map to mark the location, choose an issue type, and submit it for review.</p>
-    </div>
-    <div class="split split-even">
-      <div class="map-slot"><div id="report-map" class="map-md"></div></div>
-      <form class="card form-card" id="hazard-form" novalidate>
-        <fieldset class="fld">
-          <legend class="label">Category</legend>
-          <div class="cats">
-            <label class="cat"><input type="radio" name="htype" value="accident"><span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3zM12 9v5M12 17h.01"/></svg>Accident</span></label>
-            <label class="cat"><input type="radio" name="htype" value="disaster"><span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 18l3-7 3 4 3-9 5 12"/></svg>Disaster</span></label>
-            <label class="cat"><input type="radio" name="htype" value="construction"><span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20l2-9h8l2 9M9 11V5h6v6M12 5V2"/></svg>Construction</span></label>
-            <label class="cat"><input type="radio" name="htype" value="other_issue"><span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.7 1.2c-.9 1.5-2.3 1.4-2.3 3.3M12 17h.01"/></svg>Other issue</span></label>
-          </div>
-        </fieldset>
-        <div class="row2">
-          <label class="fld"><span class="label">Latitude</span><input class="input mono" id="h-lat" type="number" step="0.00001" inputmode="decimal"></label>
-          <label class="fld"><span class="label">Longitude</span><input class="input mono" id="h-lon" type="number" step="0.00001" inputmode="decimal"></label>
-        </div>
-        <label class="fld">
-          <span class="label">Description <em>optional</em></span>
-          <textarea class="input" id="h-desc" maxlength="200" rows="3" placeholder="Describe the accident, disaster, construction, or other issue"></textarea>
-          <span class="counter" id="h-count">0 / 200</span>
-        </label>
-        <p class="form-error" id="h-error" role="alert" hidden></p>
-        <button class="btn primary block" id="h-submit" type="submit"><span class="spinner" aria-hidden="true"></span><span>Submit report</span></button>
-        <p class="fine">New reports are unverified and do not automatically close a road. Saved locally for review.</p>
-      </form>
-    </div>
-    <div class="card list-card">
-      <div class="list-head"><h2>Recent reports</h2><span class="count" id="rep-count"></span></div>
-      <ul class="reports" id="reports"></ul>
-    </div>
-  </section>
-
-  <!-- ============ Guardian Mode ============ -->
-  <section class="view" id="view-guardian" role="tabpanel" aria-labelledby="tab-guardian" hidden>
-    <div class="view-head">
-      <h1>Guardian Mode</h1>
-      <p>Let a trusted contact follow your walk for a limited time.</p>
-    </div>
-    <div class="note warn">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 17h.01"/></svg>
-      <div><b>Design preview.</b> No location is shared and no contact is notified. The real feature would be opt-in, time-limited and easy to stop.</div>
-    </div>
-    <div class="split split-even">
-      <div class="card form-card">
-        <label class="fld"><span class="label">Trusted contact</span><input class="input" id="g-contact" autocomplete="off" list="contact-list" placeholder="Name or number, e.g. Amma"></label>
-        <div class="fld">
-          <span class="label" id="g-min-label">Share for</span>
-          <div class="seg-ctl" id="g-min" role="group" aria-labelledby="g-min-label">
-            <span class="seg-thumb" aria-hidden="true"></span>
-            <button type="button" data-v="15">15 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="60">60 min</button>
-          </div>
-        </div>
-        <p class="form-error" id="g-error" role="alert" hidden></p>
-        <div class="g-actions" id="g-actions"></div>
-        <ul class="ticks">
-          <li>Opt-in every time, never automatic</li>
-          <li>Stops on its own when the time limit ends</li>
-          <li>Pause or stop at any moment</li>
-        </ul>
-      </div>
-      <div class="card gcard" id="gcard" data-status="idle" aria-live="polite">
-        <div class="ring">
-          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-bar" id="g-ring" cx="60" cy="60" r="52"/></svg>
-          <div class="ring-center"><span class="ring-time" id="g-time">--:--</span><span class="ring-sub" id="g-sub">not sharing</span></div>
-        </div>
-        <div class="g-status"><i class="g-dot"></i><b id="g-label">Not sharing</b></div>
-        <p class="g-meta" id="g-meta">Choose a contact and a time limit to preview.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Demo ============ -->
-
-
-  <!-- ============ Profile / sign in ============ -->
-  <section class="view" id="view-profile" role="region" aria-label="Profile" hidden>
-    <!-- signed out -->
-    <div class="auth-wrap" id="auth-out">
-      <div class="card auth-card">
-        <div class="auth-head">
-          <span class="auth-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span>
-          <h1 id="auth-title">Welcome back</h1>
-          <p id="auth-lead">Sign in to keep your trusted contacts ready for every walk.</p>
-        </div>
-        <div class="seg-ctl" id="auth-mode" role="group" aria-label="Sign in or create account">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" data-v="in">Sign in</button><button type="button" data-v="up">Create account</button>
-        </div>
-        <form id="auth-form" novalidate>
-          <label class="fld" id="auth-name-fld" hidden><span class="label">Name</span>
-            <span class="input-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><input class="input" id="auth-name" autocomplete="name" placeholder="Your name"></span></label>
-          <label class="fld"><span class="label">Email</span>
-            <span class="input-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><input class="input" id="auth-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></span></label>
-          <label class="fld"><span class="label">Password</span>
-            <span class="input-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input class="input" id="auth-pass" type="password" autocomplete="current-password" placeholder="••••••••">
-            <button type="button" class="peek" id="auth-peek" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
-            <span class="fine" id="auth-pass-hint" hidden>At least 8 characters.</span></label>
-          <div id="auth-up-extra" hidden>
-            <label class="fld"><span class="label">Phone number</span>
-              <span class="input-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><input class="input" id="auth-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210"></span></label>
-            <div class="row2">
-              <label class="fld"><span class="label">Gender <em>optional</em></span>
-                <select class="input select" id="auth-gender" autocomplete="sex">
-                  <option value="">Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option>
-                </select></label>
-              <label class="fld"><span class="label">Date of birth <em>optional</em></span>
-                <input class="input" id="auth-dob" type="date" autocomplete="bday"></label>
+          <div class="sos-menu" id="sos-menu" role="menu" hidden>
+            <a class="sos-item primary" role="menuitem" href="tel:112" title="Police, fire and ambulance"><span><b>Emergency</b><small>Police · fire · ambulance</small></span><span class="sos-num">112</span></a>
+            <div class="sos-grid">
+              <a class="sos-tile" role="menuitem" href="tel:108"><b>108</b><span>Ambulance</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:100"><b>100</b><span>Police</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:101"><b>101</b><span>Fire</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:1091"><b>1091</b><span>Women</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:1078"><b>1078</b><span>Disaster</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:1070"><b>1070</b><span>State relief</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:1533"><b>1533</b><span>BBMP civic</span></a>
+              <a class="sos-tile" role="menuitem" href="tel:1033"><b>1033</b><span>Highway</span></a>
             </div>
+            <div id="sos-contacts"></div>
+            <p class="sos-foot">Tap to call. Nothing is sent automatically.</p>
           </div>
-          <p class="form-error" id="auth-error" role="alert" hidden></p>
-          <button class="btn primary block" id="auth-submit" type="submit"><span class="spinner" aria-hidden="true"></span><span id="auth-submit-txt">Sign in</span></button>
-        </form>
-        <p class="fine center">Your profile and trusted contacts are saved to your account on this server. Passwords are stored as salted hashes.</p>
-      </div>
-    </div>
-
-    <!-- signed in -->
-    <div id="auth-in" hidden>
-      <div class="view-head with-action">
-        <div><h1>Profile</h1><p>Your saved details and trusted contacts.</p></div>
-        <button class="btn help-btn" id="help-btn" type="button" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17h.01"/></svg>Help</button>
-      </div>
-      <div class="profile-grid">
-        <div class="card profile-card">
-          <span class="avatar-lg" id="p-avatar"></span>
-          <h2 id="p-name"></h2>
-          <p class="p-email" id="p-email"></p>
-          <span class="tag" id="p-kind">Demo account · this device only</span>
-          <button class="btn danger block" id="p-signout" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3M10 16.5 14.5 12 10 7.5M14.5 12H4"/></svg>Sign out</button>
         </div>
-        <div class="profile-col">
-          <div class="card details-card">
-            <h2 class="card-h">Personal details</h2>
-            <ul class="details" id="p-details"></ul>
-          </div>
-          <div class="card form-card" id="contacts-card">
-            <div class="list-head"><h2>Trusted contacts</h2><span class="count" id="c-count"></span></div>
-            <p class="fine top0">Guardian Mode suggests these contacts. Nothing is sent to them in this demo.</p>
-            <ul class="contacts" id="c-list"></ul>
-            <form class="c-add" id="c-form" novalidate>
-              <input class="input" id="c-name" autocomplete="off" placeholder="Name, e.g. Amma" aria-label="Contact name">
-              <input class="input" id="c-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone" aria-label="Contact phone">
-              <button class="btn primary" type="submit">Add</button>
+      </div>
+    </header>
+
+    <div class="views" id="views">
+
+      <!-- ===== Route planner ===== -->
+      <section class="view" id="view-plan" aria-labelledby="view-title" hidden>
+        <div class="workspace">
+          <aside class="panel">
+            <form class="panel-top" id="plan-form" novalidate autocomplete="off">
+              <div class="endpoints">
+                <div class="ep" data-ep="start">
+                  <label class="sr" for="src">Starting point</label>
+                  <span class="ep-dot start" aria-hidden="true"></span>
+                  <input class="input ep-input" id="src" placeholder="Starting point" aria-describedby="src-sub" aria-autocomplete="list" aria-controls="src-results">
+                  <small class="ep-sub" id="src-sub" hidden></small>
+                  <div class="suggest" id="src-results" role="listbox" aria-label="Matching places" hidden></div>
+                </div>
+                <div class="ep" data-ep="end">
+                  <label class="sr" for="dst">Destination</label>
+                  <span class="ep-dot end" aria-hidden="true"></span>
+                  <input class="input ep-input" id="dst" placeholder="Destination" aria-describedby="dst-sub" aria-autocomplete="list" aria-controls="dst-results">
+                  <small class="ep-sub" id="dst-sub" hidden></small>
+                  <div class="suggest" id="dst-results" role="listbox" aria-label="Matching places" hidden></div>
+                </div>
+                <button class="icon-btn swap" id="swap" type="button" aria-label="Swap start and destination" title="Swap"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg></button>
+              </div>
+              <div class="ep-actions">
+                <button class="btn sm" id="use-location" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-locate"/></svg>Use my location</button>
+                <button class="btn sm ghost" id="journey-toggle" type="button"><svg class="i i-sm" aria-hidden="true"><use href="#i-play"/></svg><span>Start journey</span></button>
+                <button class="btn sm ghost" id="clear-route" type="button" hidden>Clear</button>
+              </div>
+              <p class="form-error" id="plan-error" role="alert" hidden></p>
+              <div class="mode-pick" id="mode-pick" hidden>
+                <div class="sec-head"><h3>How are you travelling?</h3><button class="icon-btn" type="button" id="mode-cancel" aria-label="Cancel"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+                <div class="modes" role="radiogroup" aria-label="Vehicle" id="modes"></div>
+                <button class="btn primary block" type="button" id="nav-start"><svg class="i i-sm" aria-hidden="true"><use href="#i-play"/></svg>Start navigation</button>
+                <p class="hint">Uses the recommended (after) route. Times use typical Bengaluru city speeds, not live traffic speed.</p>
+              </div>
             </form>
-            <p class="form-error" id="c-error" role="alert" hidden></p>
+            <div class="panel-scroll" id="plan-panel" aria-live="polite"></div>
+          </aside>
+          <div class="stage">
+            <div class="compare" id="plan-compare">
+              <div class="pane pane-before"><div class="pane-tag"><i></i>Before<span>original route</span></div><div id="plan-map"></div></div>
+              <div class="pane pane-after"><div class="pane-tag after"><i></i>After<span>rerouted</span></div><div id="plan-after-map"></div></div>
+            </div>
+            <div class="map-toolbar" role="toolbar" aria-label="Map tools">
+              <button class="tool" id="tool-locate" type="button" title="Show my location"><svg class="i i-sm" aria-hidden="true"><use href="#i-locate"/></svg><span>My location</span></button>
+              <button class="tool" id="tool-inspect" type="button" aria-pressed="false" title="Click a road to see its details"><svg class="i i-sm" aria-hidden="true"><use href="#i-inspect"/></svg><span>Inspect road</span></button>
+              <button class="tool" id="tool-report" type="button" aria-pressed="false" title="Click the map to report a road issue there"><svg class="i i-sm" aria-hidden="true"><use href="#i-alert"/></svg><span>Report here</span></button>
+              <span class="tool-sep"></span>
+              <button class="tool" id="tool-reroute" type="button" title="Recalculate avoiding all open reports"><svg class="i i-sm" aria-hidden="true"><use href="#i-detour"/></svg><span>Avoid reported issues</span></button>
+            </div>
+            <div class="map-topright"><button class="tool mask-toggle" type="button" data-mask-for="plan" aria-pressed="false" disabled aria-label="Predicted road mask (U-Net)" title="Predicted road mask (U-Net)"><svg class="i i-sm" aria-hidden="true"><use href="#i-ai"/></svg><span>Road mask</span></button>
+            <div class="seg layer-ctl" data-basemap-for="plan" role="group" aria-label="Base map">
+              <button type="button" data-v="streets">Streets</button><button type="button" data-v="satellite">Satellite</button>
+            </div></div>
+            <div class="nav-card" id="plan-nav" role="status" aria-live="polite" hidden></div>
+            <div class="mode-banner" id="plan-banner" hidden><span id="plan-banner-text"></span><button class="btn sm" type="button" id="plan-banner-cancel">Cancel</button></div>
           </div>
-          <div class="card form-card">
-            <h2 class="card-h">Preferences</h2>
-            <div class="fld">
-              <span class="label" id="p-theme-label">Theme</span>
-              <div class="seg-ctl" id="p-theme" role="group" aria-labelledby="p-theme-label">
-                <span class="seg-thumb" aria-hidden="true"></span>
-                <button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button>
+        </div>
+      </section>
+
+      <!-- ===== Incident reports ===== -->
+      <section class="view" id="view-report" aria-labelledby="view-title" hidden>
+        <div class="workspace">
+          <aside class="panel">
+            <div class="ptabs" role="tablist" aria-label="Reports">
+              <button class="ptab" role="tab" id="rtab-new" aria-controls="rpanel-new" aria-selected="true" type="button">New report</button>
+              <button class="ptab" role="tab" id="rtab-list" aria-controls="rpanel-list" aria-selected="false" type="button">Recent<span class="count" id="rep-count"></span></button>
+            </div>
+            <div class="panel-scroll">
+              <form class="panel-section" id="rpanel-new" role="tabpanel" aria-labelledby="rtab-new" novalidate>
+                <div>
+                  <span class="label">Location</span>
+                  <div class="loc-box" id="h-loc"><b id="h-address">Click the map to set the location</b><small id="h-coords"></small></div>
+                  <div class="ep-actions" style="margin-top:8px">
+                    <button class="btn sm" type="button" id="h-here"><svg class="i i-sm" aria-hidden="true"><use href="#i-locate"/></svg>Use my location</button>
+                    <details class="acc" style="flex:1"><summary style="font-weight:500;color:var(--text-2);height:30px">Enter coordinates<svg class="i i-sm chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+                      <div class="row2 acc-body"><label class="fld"><span class="label">Latitude</span><input class="input mono" id="h-lat" inputmode="decimal"></label><label class="fld"><span class="label">Longitude</span><input class="input mono" id="h-lon" inputmode="decimal"></label></div>
+                    </details>
+                  </div>
+                </div>
+                <fieldset style="border:0;padding:0;margin:0">
+                  <legend class="label">What is happening?</legend>
+                  <div class="cats">
+                    <label class="cat"><input type="radio" name="htype" value="accident"><span><svg class="i" aria-hidden="true"><use href="#i-crash"/></svg>Accident</span></label>
+                    <label class="cat"><input type="radio" name="htype" value="disaster"><span><svg class="i" aria-hidden="true"><use href="#i-water"/></svg>Flooding</span></label>
+                    <label class="cat"><input type="radio" name="htype" value="construction"><span><svg class="i" aria-hidden="true"><use href="#i-cone"/></svg>Construction</span></label>
+                    <label class="cat"><input type="radio" name="htype" value="other_issue"><span><svg class="i" aria-hidden="true"><use href="#i-dots"/></svg>Something else</span></label>
+                  </div>
+                </fieldset>
+                <label class="fld">
+                  <span class="label">Details <em>optional</em></span>
+                  <textarea class="input" id="h-desc" maxlength="200" rows="3" placeholder="e.g. Left lane barricaded near the bus stop"></textarea>
+                  <span class="counter" id="h-count">0 / 200</span>
+                </label>
+                <p class="form-error" id="h-error" role="alert" hidden></p>
+                <button class="btn primary block" id="h-submit" type="submit"><span class="spinner" aria-hidden="true"></span>Submit report</button>
+                <p class="hint">Reports show as unverified until reviewed, but planned routes avoid them straight away.</p>
+              </form>
+              <div id="rpanel-list" role="tabpanel" aria-labelledby="rtab-list" hidden>
+                <ul class="rows" id="reports"></ul>
               </div>
             </div>
-            <div class="fld last">
-              <span class="label">Emergency number</span>
-              <div class="sos-row"><b>112</b><span>The SOS button opens your phone dialer. No alert is sent automatically.</span></div>
+          </aside>
+          <div class="stage">
+            <div class="compare"><div class="pane"><div id="report-map"></div></div></div>
+            <div class="seg layer-ctl" data-basemap-for="report" role="group" aria-label="Base map">
+              <button type="button" data-v="streets">Streets</button><button type="button" data-v="satellite">Satellite</button>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- ===== Network analysis (engineering) ===== -->
+      <section class="view" id="view-roads" aria-labelledby="view-title" hidden>
+        <div class="workspace">
+          <aside class="panel">
+            <form class="panel-top" id="ra-form" novalidate autocomplete="off">
+              <div class="endpoints single">
+                <div class="ep" data-ep="start">
+                  <label class="sr" for="ra-place">Area to analyse</label>
+                  <span class="ep-dot area" aria-hidden="true"></span>
+                  <input class="input ep-input" id="ra-place" placeholder="Search an area, or click the map" aria-describedby="ra-place-sub" aria-autocomplete="list" aria-controls="ra-place-results">
+                  <small class="ep-sub" id="ra-place-sub" hidden></small>
+                  <div class="suggest" id="ra-place-results" role="listbox" aria-label="Matching places" hidden></div>
+                </div>
+              </div>
+              <div class="ra-controls">
+                <div class="seg" id="ra-radius" role="group" aria-label="Analysis radius"><button type="button" data-v="600">600 m</button><button type="button" data-v="1000">1 km</button><button type="button" data-v="1500">1.5 km</button></div>
+                <button class="btn sm" id="ra-locate" type="button" title="Use my location"><svg class="i i-sm" aria-hidden="true"><use href="#i-locate"/></svg>My location</button>
+              </div>
+              <button class="btn primary block" id="ra-run" type="submit"><span class="spinner" aria-hidden="true"></span><svg class="i i-sm" aria-hidden="true"><use href="#i-ai"/></svg><span id="ra-run-label">Analyse this area</span></button>
+              <p class="form-error" id="ra-error" role="alert" hidden></p>
+            </form>
+            <div class="ptabs" role="tablist" aria-label="Analysis results" id="ra-tabs">
+              <button class="ptab" role="tab" data-tab="overview" aria-selected="true" type="button">Resilience</button>
+              <button class="ptab" role="tab" data-tab="critical" aria-selected="false" type="button">Critical roads</button>
+              <button class="ptab" role="tab" data-tab="change" aria-selected="false" type="button">Satellite change</button>
+              <button class="ptab" role="tab" data-tab="model" aria-selected="false" type="button">Model</button>
+            </div>
+            <div class="panel-scroll" id="ra-panel" aria-live="polite"></div>
+          </aside>
+          <div class="stage">
+            <div class="compare" id="ra-compare">
+              <div class="pane pane-before"><div class="pane-tag" id="ra-tag-before"><i></i><b>Before</b><span></span></div><div id="ra-map"></div></div>
+              <div class="pane pane-after"><div class="pane-tag after" id="ra-tag-after"><i></i><b>After</b><span></span></div><div id="ra-after-map"></div></div>
+            </div>
+            <div class="seg view-ctl" id="ra-layer" role="group" aria-label="Map layer"><button type="button" data-v="network">Network</button><button type="button" data-v="imagery">Imagery</button><button type="button" data-v="change">Change</button></div>
+            <div class="seg view-ctl ra-mode" id="ra-viewmode" role="group" aria-label="Comparison mode" hidden><button type="button" data-v="swipe">Swipe</button><button type="button" data-v="split">Side by side</button></div>
+            <div class="map-topright">
+              <button class="tool mask-toggle" type="button" id="ra-mask" aria-pressed="true" hidden aria-label="Predicted road mask (U-Net)" title="Predicted road mask (U-Net)"><svg class="i i-sm" aria-hidden="true"><use href="#i-ai"/></svg><span>Road mask</span></button>
+              <div class="seg layer-ctl" data-basemap-for="roads" role="group" aria-label="Base map">
+                <button type="button" data-v="streets">Streets</button><button type="button" data-v="satellite">Satellite</button>
+              </div>
+            </div>
+            <div class="map-legend ra-key" id="ra-key" hidden></div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===== Case studies ===== -->
+      <section class="view" id="view-cases" aria-labelledby="view-title" hidden>
+        <div class="workspace">
+          <aside class="panel">
+            <div class="panel-scroll">
+              <div role="listbox" aria-label="Case studies" id="case-list"></div>
+              <div id="case-detail"></div>
+            </div>
+          </aside>
+          <div class="stage">
+            <div class="compare is-split" id="case-compare">
+              <div class="pane pane-before"><div class="pane-tag"><i></i>Before<span id="case-before-date"></span></div><div id="case-map"></div></div>
+              <div class="pane pane-after"><div class="pane-tag after"><i></i>After<span id="case-after-date"></span></div><div id="case-after-map"></div></div>
+            </div>
+            <div class="seg view-ctl" id="case-viewmode" role="group" aria-label="Comparison mode"><button type="button" data-v="split">Side by side</button><button type="button" data-v="swipe">Swipe</button></div>
+            <div class="seg layer-ctl" id="case-layer" role="group" aria-label="Base map">
+              <button type="button" data-v="imagery">Dated imagery</button><button type="button" data-v="streets">Streets</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- ===== Settings ===== -->
+      <section class="view" id="view-settings" aria-labelledby="view-title" hidden>
+        <div class="page"><div class="page-inner">
+          <div class="card">
+            <div class="settings-group">
+              <h3>Map</h3>
+              <div class="setting-row"><span><b>Default base map</b><small>Used when a map first opens</small></span>
+                <div class="seg" id="set-basemap" role="group" aria-label="Default base map"><button type="button" data-v="streets">Streets</button><button type="button" data-v="satellite">Satellite</button></div></div>
+              <label class="switch"><span><b>Show community reports</b><small>Diamonds on the planner and report maps</small></span><input type="checkbox" id="set-reports" checked></label>
+              <label class="switch"><span><b>Offline preview</b><small>Hide map tiles to check how routes read without a connection</small></span><input type="checkbox" id="set-offline"></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="settings-group">
+              <h3>Appearance</h3>
+              <div class="setting-row"><span><b>Theme</b></span>
+                <div class="seg" id="set-theme" role="group" aria-label="Theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="settings-group" id="share-settings">
+              <h3>Live location sharing</h3>
+              <div id="share-body"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="settings-group" id="tomtom-settings">
+              <h3>Live traffic (TomTom)</h3>
+              <p class="hint">Live accidents, closures, roadworks and flooding in the route planner come from TomTom's Traffic Incidents API. Without a key the planner shows community reports only. Get a free key at <a href="https://developer.tomtom.com/" target="_blank" rel="noreferrer">developer.tomtom.com ↗</a> (free tier: 2,500 requests a day; the app asks at most once a minute per area). The key stays on this computer's server and is never shown in the browser.</p>
+              <div class="setting-row"><span><b>Status</b><small id="tt-status">Checking…</small></span><button class="btn sm ghost" type="button" id="tt-clear" hidden>Remove key</button></div>
+              <form class="tt-form" id="tt-form" novalidate autocomplete="off">
+                <input class="input" id="tt-key" type="password" placeholder="Paste your TomTom API key" aria-label="TomTom API key" spellcheck="false">
+                <label class="check"><input type="checkbox" id="tt-remember" checked> Remember on this computer (config/secrets.json, ignored by Git)</label>
+                <button class="btn primary sm" type="submit" id="tt-save"><span class="spinner" aria-hidden="true"></span>Check and save</button>
+                <p class="form-error" id="tt-error" role="alert" hidden></p>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="settings-group">
+              <h3>Data sources</h3>
+              <ul class="source-list">
+                <li><span>Road networks</span><span class="muted">OpenStreetMap (Koramangala extract; any area via Overpass)</span></li>
+                <li><span>Routes (walk, bicycle, two-wheeler, car)</span><span class="muted">FOSSGIS OSRM, Valhalla fallback, offline main roads</span></li>
+                <li><span>Address search</span><span class="muted">Photon (Komoot)</span></li>
+                <li><span>Live traffic incidents</span><span class="muted" id="src-tomtom">TomTom, when an API key is set</span></li>
+                <li><span>Dated imagery</span><span class="muted">Esri World Imagery Wayback</span></li>
+              </ul>
+            </div>
+          </div>
+        </div></div>
+      </section>
+
+      <!-- ===== Profile ===== -->
+      <section class="view" id="view-profile" aria-labelledby="view-title" hidden>
+        <div class="page"><div class="page-inner">
+          <div id="auth-out" class="card card-pad auth">
+            <h2 id="auth-title">Sign in</h2>
+            <p class="lead" id="auth-lead">Keep your emergency contacts one tap away in the Emergency menu.</p>
+            <div class="seg" id="auth-mode" role="group" aria-label="Sign in or create account"><button type="button" data-v="in">Sign in</button><button type="button" data-v="up">Create account</button></div>
+            <form id="auth-form" novalidate>
+              <label class="fld" id="auth-name-fld" hidden><span class="label">Name</span><input class="input" id="auth-name" autocomplete="name"></label>
+              <label class="fld"><span class="label">Email</span><input class="input" id="auth-email" type="email" autocomplete="email" inputmode="email"></label>
+              <label class="fld"><span class="label">Password</span>
+                <span class="pass-wrap"><input class="input" id="auth-pass" type="password" autocomplete="current-password">
+                <button type="button" class="icon-btn" id="auth-peek" aria-label="Show password" aria-pressed="false"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>
+                <span class="hint" id="auth-pass-hint" hidden>At least 8 characters.</span></label>
+              <div id="auth-up-extra" hidden style="display:grid;gap:12px">
+                <label class="fld"><span class="label">Phone</span><input class="input" id="auth-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210"></label>
+                <div class="row2">
+                  <label class="fld"><span class="label">Gender <em>optional</em></span><select class="input" id="auth-gender"><option value="">Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select></label>
+                  <label class="fld"><span class="label">Date of birth <em>optional</em></span><input class="input" id="auth-dob" type="date" autocomplete="bday"></label>
+                </div>
+              </div>
+              <p class="form-error" id="auth-error" role="alert" hidden></p>
+              <button class="btn primary block" id="auth-submit" type="submit"><span class="spinner" aria-hidden="true"></span><span id="auth-submit-txt">Sign in</span></button>
+            </form>
+          </div>
+
+          <div id="auth-in" hidden>
+            <div class="profile-grid">
+              <div class="card card-pad profile-card">
+                <span class="avatar-lg" id="p-avatar"></span>
+                <h3 id="p-name"></h3>
+                <p class="muted" id="p-email"></p>
+                <button class="btn danger block" id="p-signout" type="button" style="margin-top:12px">Sign out</button>
+              </div>
+              <div style="display:grid;gap:20px">
+                <div class="card card-pad"><h3 style="margin-bottom:6px">Details</h3><ul class="details" id="p-details"></ul></div>
+                <div class="card card-pad" id="contacts-card">
+                  <div class="sec-head"><h3>Guardians &amp; loved ones</h3><span class="meta" id="c-count"></span></div>
+                  <p class="hint" style="margin-top:4px">One-tap calling from the SOS menu. Contacts marked <b>Share</b> are offered your live location when you start navigation (turn it on in Settings).</p>
+                  <ul class="contacts" id="c-list"></ul>
+                  <form class="c-add" id="c-form" novalidate>
+                    <input class="input" id="c-name" autocomplete="off" placeholder="Name" aria-label="Contact name">
+                    <input class="input" id="c-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone" aria-label="Contact phone">
+                    <button class="btn" type="submit">Add</button>
+                  </form>
+                  <p class="form-error" id="c-error" role="alert" hidden style="margin-top:8px"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </section>
     </div>
-  </section>
-</main>
-<datalist id="contact-list"></datalist>
-
-<dialog class="card help-dlg" id="help-dlg" aria-labelledby="help-h">
-  <div class="pop-head"><h2 id="help-h">Help</h2>
-    <button class="icon-btn sm" id="help-close" type="button" aria-label="Close help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <dl class="faq">
-    <dt>Where is my profile stored?</dt>
-    <dd>Your profile is stored in this application's database. Signing out ends this browser session; your saved details are available when you sign in again.</dd>
-    <dt>Why are some details marked “Required”?</dt>
-    <dd>Phone, email and date of birth complete your profile. Tap any row with an arrow to add or change it.</dd>
-    <dt>What is an emergency contact?</dt>
-    <dd>The trusted contacts you add here. Guardian Mode suggests them. Nothing is sent to them in this demo.</dd>
-    <dt>In an emergency</dt>
-    <dd>Use the red SOS 112 button. It opens your phone dialer; it does not send an alert on its own.</dd>
-  </dl>
-</dialog>
-
-<footer class="foot">Route Resilience - map tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors - address search: Photon / OpenStreetMap</footer>
+  </div>
+</div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="js/data.js"></script>
 <script src="js/map.js"></script>
 <script src="js/app.js"></script>
-<script src="js/simulation.js"></script>
+<script src="js/cases.js"></script>
+<script src="js/analyser.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/sharing.js"></script>
 </body>
 </html>

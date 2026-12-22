@@ -1,4 +1,4 @@
-/* Standalone frontend adapter: route and hazard requests use the local Python API. Profiles use authenticated server sessions. */
+/* Frontend adapter for the local Python API: routes, reports, geocoding, network analysis and accounts. */
 (function () {
   'use strict';
   const SN = (window.SN = window.SN || {});
@@ -9,6 +9,12 @@
     disaster: 'Disaster',
     construction: 'Construction',
     other_issue: 'Other issue',
+  };
+  const HAZARD_TITLES = {
+    accident: 'Accident',
+    disaster: 'Flooding or disaster',
+    construction: 'Construction work',
+    other_issue: 'Road issue',
   };
   const WALK_KMH = 5; // shown to the user; used for the walking-time estimate
 
@@ -29,6 +35,36 @@
     return request('/api/routes',{start:source,destination:dest,beta,preview_hazard:preview,...options});
   }
   async function getNearestRoad(lat,lon){return request('/api/simulation/nearest-road',{lat,lon});}
+
+  /* Reverse geocoding: cached per ~11 m cell, requests queued so Photon sees one at a time. */
+  const addressCache = new Map();
+  let addressQueue = Promise.resolve();
+  function reverse(lat, lon) {
+    const key = lat.toFixed(4) + ',' + lon.toFixed(4);
+    if (addressCache.has(key)) return addressCache.get(key);
+    const job = addressQueue.then(() => request('/api/reverse', {lat, lon}).then(r => r.address));
+    addressQueue = job.catch(() => null);
+    const cached = job.catch(() => { addressCache.delete(key); return null; });
+    addressCache.set(key, cached);
+    return cached;
+  }
+  /** "Road, Locality, Bengaluru 560034" — postal style, without repeating parts. */
+  function formatAddress(a, roadHint) {
+    if (!a) return roadHint || null;
+    const road = roadHint && roadHint !== 'Unnamed road' ? roadHint : a.road;
+    const parts = [];
+    [road, a.locality].forEach(v => { if (v && !parts.includes(v)) parts.push(v); });
+    const city = [a.city, a.postcode].filter(Boolean).join(' ');
+    if (city) parts.push(city);
+    return parts.join(', ') || a.label || null;
+  }
+
+  const network = {
+    summary: () => request('/api/simulation/network'),
+    critical: () => request('/api/simulation/critical-roads'),
+    route: (start, destination, closed_edges) => request('/api/simulation/route', {start, destination, closed_edges}),
+    roadEdges: (road_name, bbox) => request('/api/simulation/road-edges', {road_name, south:bbox[0], west:bbox[1], north:bbox[2], east:bbox[3]}),
+  };
   async function searchAddress(query,bias=null){return (await request('/api/geocode',{query,bias})).places;}
   function getHazards() { return hazards; }
   async function refreshHazards() {
@@ -116,8 +152,33 @@
     },
   };
 
+  /* City roads analyser: background area jobs (OSM network + imagery + U-Net + change detection). */
+  const areas = {
+    start: (params) => request('/api/areas/analyse', params),
+    job: (id) => request('/api/areas/jobs/' + encodeURIComponent(id)),
+    get: (id) => request('/api/areas/' + encodeURIComponent(id)),
+    list: () => request('/api/areas').then((r) => r.areas),
+    file: (id, name) => '/api/areas/' + encodeURIComponent(id) + '/' + name,
+    /** Start (or reuse) an analysis and resolve with its result; onUpdate(job) gets progress. */
+    async run(params, onUpdate) {
+      let job = await areas.start(params);
+      onUpdate && onUpdate(job);
+      while (job.state === 'queued' || job.state === 'running') {
+        await new Promise((r) => setTimeout(r, 1200));
+        job = await areas.job(job.job);
+        onUpdate && onUpdate(job);
+      }
+      if (job.state === 'failed') throw new Error(job.error || 'The analysis failed.');
+      return areas.get(job.area);
+    },
+  };
+  const routeAnalysis = (path) => request('/api/route/analysis', { path });
+  const liveIncidents = (bbox) => request('/api/live/incidents', { bbox });
+  const modelCard = () => request('/api/ml/model');
+
   SN.data = {
-    HAZARD_TYPES, HAZARD_LABELS, WALK_KMH, START, END, BASE_HAZARDS,
-    getRouteResult, getNearestRoad, searchAddress, getHazards, refreshHazards, submitHazard, setHazardStatus, clone, auth,
+    areas, routeAnalysis, liveIncidents, modelCard,
+    HAZARD_TYPES, HAZARD_LABELS, HAZARD_TITLES, WALK_KMH, START, END, BASE_HAZARDS,
+    getRouteResult, getNearestRoad, reverse, formatAddress, network, request, searchAddress, getHazards, refreshHazards, submitHazard, setHazardStatus, clone, auth,
   };
 })();

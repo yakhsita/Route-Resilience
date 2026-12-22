@@ -1,4 +1,4 @@
-"""Client for the public OpenStreetMap foot-routing service."""
+"""Client for the public OpenStreetMap routers (walking, cycling and driving), with an offline fallback."""
 
 import json
 import math
@@ -9,6 +9,19 @@ from urllib.request import Request, urlopen
 
 ROUTE_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/driving"
 FALLBACK_ROUTE_URL = "https://valhalla1.openstreetmap.de/route"
+# travel modes: OSRM profile on routing.openstreetmap.de, Valhalla costing, typical Bengaluru city speed (km/h)
+MODES = {
+    "walk": ("foot", "pedestrian", 5),
+    "bicycle": ("bike", "bicycle", 14),
+    "two_wheeler": ("car", "motorcycle", 24),
+    "car": ("car", "auto", 20),
+}
+
+
+def mode_info(mode):
+    if mode not in MODES:
+        raise ValueError("Travel mode must be one of: " + ", ".join(MODES) + ".")
+    return MODES[mode]
 USER_AGENT = "SafeNisha/0.1 (https://github.com/yakhsita/SafeNisha)"
 
 
@@ -16,12 +29,28 @@ class RoutingServiceError(ValueError):
     """Raised when the public foot router cannot return valid route geometry."""
 
 
-def get_route_alternatives(start, destination, timeout=30):
-    """Request walking-route alternatives for (latitude, longitude) points."""
-    return get_routes([start, destination], alternatives=3, timeout=timeout)
+def _offline_fallback(points, exclude_polygons, error, mode="walk"):
+    """Public routers unreachable: route on the packed Bengaluru main-road network instead."""
+    from core.geocoding import network_error_message
+    from core.offline_router import OfflineRoutingError, offline_route
+    reason = network_error_message("The public walking router", error)
+    if len(points) != 2:
+        raise RoutingServiceError(reason)
+    try:
+        route = offline_route(points[0], points[-1], exclude_polygons=exclude_polygons)
+        route["duration"] = route["distance"] / (mode_info(mode)[2] / 3.6)
+    except OfflineRoutingError as offline_error:
+        raise RoutingServiceError("{} Offline fallback failed: {}".format(reason, offline_error)) from error
+    route["offline_reason"] = reason
+    return [route]
 
 
-def get_routes(points, alternatives=3, timeout=30, exclude_polygons=None):
+def get_route_alternatives(start, destination, timeout=30, mode="walk"):
+    """Request route alternatives for (latitude, longitude) points."""
+    return get_routes([start, destination], alternatives=3, timeout=timeout, mode=mode)
+
+
+def get_routes(points, alternatives=3, timeout=30, exclude_polygons=None, mode="walk"):
     """Request walking routes through ordered (latitude, longitude) waypoints.
 
     The router only returns alternatives for two-point requests; with via
@@ -29,6 +58,7 @@ def get_routes(points, alternatives=3, timeout=30, exclude_polygons=None):
     """
     if len(points) < 2:
         raise ValueError("At least two waypoints are required.")
+    profile, costing, _ = mode_info(mode)
     coordinates = ";".join(
         "{:.6f},{:.6f}".format(longitude, latitude) for latitude, longitude in points
     )
@@ -41,14 +71,14 @@ def get_routes(points, alternatives=3, timeout=30, exclude_polygons=None):
         }
     )
     request = Request(
-        "{}/{}?{}".format(ROUTE_URL, coordinates, query),
+        "{}/{}?{}".format(ROUTE_URL.replace("routed-foot", "routed-" + profile), coordinates, query),
         headers={"User-Agent": USER_AGENT},
     )
     fallback_request = Request(
         FALLBACK_ROUTE_URL,
         data=json.dumps({
             "locations": [{"lat": lat, "lon": lon} for lat, lon in points],
-            "costing": "pedestrian", "format": "osrm", "shape_format": "geojson",
+            "costing": costing, "format": "osrm", "shape_format": "geojson",
             "alternates": min(alternatives, 2) if len(points) == 2 else 0,
             **({"exclude_polygons": exclude_polygons} if exclude_polygons else {}),
         }).encode("utf-8"),
@@ -70,9 +100,7 @@ def get_routes(points, alternatives=3, timeout=30, exclude_polygons=None):
         except (URLError, TimeoutError, OSError) as error:
             if attempt < 2:
                 continue
-            raise RoutingServiceError(
-                "Could not reach the walking router. Please retry. {}".format(error)
-            ) from error
+            return _offline_fallback(points, exclude_polygons, error, mode)
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
             raise RoutingServiceError("The walking router returned invalid JSON.") from error
 

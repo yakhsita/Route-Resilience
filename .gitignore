@@ -6,3 +6,20 @@ __pycache__/
 .pytest_cache/
 *.sqlite3
 SafeNisha/
+
+# ML artifacts: weights, imagery and predictions stay out of Git (see doc/ml_integration.md)
+data/ml/
+config/ml.json
+*.pth
+*.pt
+*.pt2
+*.ckpt
+*.onnx
+*.safetensors
+*.tif
+*.tiff
+
+# City roads analyser results, area caches and training data
+data/areas/
+data/cache/
+config/secrets.json

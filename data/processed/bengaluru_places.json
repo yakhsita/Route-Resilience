@@ -1,0 +1,995 @@
+{
+ "source": "OpenStreetMap contributors via Photon (komoot), looked up 2026-12-21. ODbL.",
+ "places": [
+  {
+   "name": "8th Block, Muddinapalya Main Rd, Sir M Visvesvaraya nagara 8th block, Sunkadakatte, Bengaluru, Karnataka 560091",
+   "lat": 12.983238,
+   "lon": 77.487674,
+   "kind": "yes",
+   "locality": "Byadarahalli",
+   "postcode": "560091",
+   "aliases": [
+    "Sir M. Visvesvaraya Station"
+   ]
+  },
+  {
+   "name": "Agara Lake",
+   "lat": 12.920174,
+   "lon": 77.641824,
+   "kind": "lake",
+   "locality": "HSR Layout",
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Attiguppe",
+   "lat": 12.961858,
+   "lon": 77.533593,
+   "kind": "stop",
+   "locality": "Hampi Nagar",
+   "postcode": "560104",
+   "aliases": [
+    "Attiguppe Metro Station"
+   ]
+  },
+  {
+   "name": "BMS College of Engineering",
+   "lat": 12.941559,
+   "lon": 77.565989,
+   "kind": "college",
+   "locality": "Mount Joy",
+   "postcode": "560019",
+   "aliases": [
+    "BMSCE"
+   ]
+  },
+  {
+   "name": "BTM Layout",
+   "lat": 12.914001,
+   "lon": 77.610282,
+   "kind": "suburb",
+   "locality": "Viswamanava Kuvempu Ward",
+   "postcode": "560076",
+   "aliases": []
+  },
+  {
+   "name": "Banashankari 1st Stage",
+   "lat": 12.939333,
+   "lon": 77.553982,
+   "kind": "quarter",
+   "locality": "Ashoka Nagara",
+   "postcode": "560050",
+   "aliases": [
+    "Banashankari"
+   ]
+  },
+  {
+   "name": "Bangalore Cantonment",
+   "lat": 12.993687,
+   "lon": 77.598,
+   "kind": "station",
+   "locality": "Jayamahal",
+   "postcode": "560052",
+   "aliases": []
+  },
+  {
+   "name": "Bangalore Institute of Technology",
+   "lat": 12.955126,
+   "lon": 77.574198,
+   "kind": "college",
+   "locality": "VV Puram",
+   "postcode": "560004",
+   "aliases": [
+    "BIT"
+   ]
+  },
+  {
+   "name": "Bangalore Palace",
+   "lat": 12.998595,
+   "lon": 77.592009,
+   "kind": "yes",
+   "locality": "Rajamahal",
+   "postcode": "560006",
+   "aliases": []
+  },
+  {
+   "name": "Bannerghatta Road",
+   "lat": 12.952641,
+   "lon": 77.605063,
+   "kind": "secondary",
+   "locality": "Gajendra Nagara",
+   "postcode": "560027",
+   "aliases": []
+  },
+  {
+   "name": "Basavanagudi",
+   "lat": 12.941726,
+   "lon": 77.575502,
+   "kind": "suburb",
+   "locality": "Sunkenahalli",
+   "postcode": "560004",
+   "aliases": []
+  },
+  {
+   "name": "Bellandur Lake",
+   "lat": 12.937145,
+   "lon": 77.672023,
+   "kind": "lake",
+   "locality": "Bengaluru East City Corporation",
+   "postcode": null,
+   "aliases": [
+    "Bellandur"
+   ]
+  },
+  {
+   "name": "Chickpete",
+   "lat": 12.970408,
+   "lon": 77.578266,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Christ University",
+   "lat": 12.93378,
+   "lon": 77.60516,
+   "kind": "university",
+   "locality": "Balaji Layout",
+   "postcode": "560029",
+   "aliases": []
+  },
+  {
+   "name": "Commercial Street",
+   "lat": 12.982216,
+   "lon": 77.608251,
+   "kind": "unclassified",
+   "locality": "Commercial Street Shopping Area",
+   "postcode": "560001",
+   "aliases": []
+  },
+  {
+   "name": "Cubbon Park",
+   "lat": 12.974253,
+   "lon": 77.592191,
+   "kind": "park",
+   "locality": "Sampangirama Nagar",
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Dasarahalli",
+   "lat": 13.043261,
+   "lon": 77.512553,
+   "kind": "station",
+   "locality": "Manjunatha Nagar",
+   "postcode": "560073",
+   "aliases": [
+    "Dasarahalli Metro Station"
+   ]
+  },
+  {
+   "name": "Dayanand Sagar College of Engineering",
+   "lat": 12.908939,
+   "lon": 77.566434,
+   "kind": "college",
+   "locality": "Bendre Nagar",
+   "postcode": "560111",
+   "aliases": [
+    "Dayananda Sagar College of Engineering"
+   ]
+  },
+  {
+   "name": "Deepanjali Nagar",
+   "lat": 12.952694,
+   "lon": 77.535647,
+   "kind": "locality",
+   "locality": "Deepanjali Nagara",
+   "postcode": "560026",
+   "aliases": []
+  },
+  {
+   "name": "Doddakallasandra",
+   "lat": 12.884686,
+   "lon": 77.552751,
+   "kind": "stop",
+   "locality": "Anjanapura",
+   "postcode": "560062",
+   "aliases": []
+  },
+  {
+   "name": "Domlur",
+   "lat": 12.962467,
+   "lon": 77.638196,
+   "kind": "quarter",
+   "locality": "Domluru",
+   "postcode": "560071",
+   "aliases": []
+  },
+  {
+   "name": "Dr. Ambedkar Institute of Technology",
+   "lat": 12.964598,
+   "lon": 77.506586,
+   "kind": "college",
+   "locality": "ITI Layout",
+   "postcode": "560091",
+   "aliases": [
+    "Dr AIT",
+    "AIT Mallathahalli",
+    "Ambedkar college"
+   ]
+  },
+  {
+   "name": "Ejipura",
+   "lat": 12.945245,
+   "lon": 77.627478,
+   "kind": "quarter",
+   "locality": "Ejipura",
+   "postcode": "560095",
+   "aliases": []
+  },
+  {
+   "name": "Electronics City Phase 1",
+   "lat": 12.849678,
+   "lon": 77.664975,
+   "kind": "quarter",
+   "locality": null,
+   "postcode": "560100",
+   "aliases": [
+    "Electronic City Phase 1"
+   ]
+  },
+  {
+   "name": "Forum Mall Koramangala",
+   "lat": 12.93495,
+   "lon": 77.612148,
+   "kind": "bus_stop",
+   "locality": "Kormangala West",
+   "postcode": "560095",
+   "aliases": []
+  },
+  {
+   "name": "Garudacharpalya",
+   "lat": 12.993425,
+   "lon": 77.700516,
+   "kind": "neighbourhood",
+   "locality": "Garudachar Palya",
+   "postcode": "560048",
+   "aliases": []
+  },
+  {
+   "name": "Goraguntepalya",
+   "lat": 13.026931,
+   "lon": 77.54409,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": "560022",
+   "aliases": []
+  },
+  {
+   "name": "HAL Old Airport Road",
+   "lat": 12.966819,
+   "lon": 77.620658,
+   "kind": "primary",
+   "locality": "Gowthamapura",
+   "postcode": "560007",
+   "aliases": [
+    "Old Airport Road"
+   ]
+  },
+  {
+   "name": "Halasuru",
+   "lat": 12.977879,
+   "lon": 77.62467,
+   "kind": "suburb",
+   "locality": "Ulsoor",
+   "postcode": "560042",
+   "aliases": []
+  },
+  {
+   "name": "Healing Hands Clinic - HSR Layout, Bengaluru",
+   "lat": 12.912042,
+   "lon": 77.64799,
+   "kind": "hospital",
+   "locality": "Sector 1",
+   "postcode": "560102",
+   "aliases": [
+    "HSR Layout"
+   ]
+  },
+  {
+   "name": "Hebbal Flyover",
+   "lat": 13.042855,
+   "lon": 77.590416,
+   "kind": "trunk",
+   "locality": "Bhoopasandra",
+   "postcode": "560024",
+   "aliases": []
+  },
+  {
+   "name": "Hongasandra",
+   "lat": 12.897489,
+   "lon": 77.625087,
+   "kind": "quarter",
+   "locality": "Bommanahalli",
+   "postcode": "560068",
+   "aliases": []
+  },
+  {
+   "name": "Indian Institute of Management Bangalore",
+   "lat": 12.895583,
+   "lon": 77.602622,
+   "kind": "university",
+   "locality": "Panduranga Nagar",
+   "postcode": "560076",
+   "aliases": [
+    "IIMB",
+    "IIM Bangalore"
+   ]
+  },
+  {
+   "name": "Indian Institute of Science",
+   "lat": 13.022235,
+   "lon": 77.567183,
+   "kind": "university",
+   "locality": "Sadashivanagar",
+   "postcode": "560012",
+   "aliases": [
+    "IISc"
+   ]
+  },
+  {
+   "name": "Indiranagar",
+   "lat": 12.981068,
+   "lon": 77.644364,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": "560038",
+   "aliases": []
+  },
+  {
+   "name": "Indiranagar Metro Station",
+   "lat": 12.978294,
+   "lon": 77.638652,
+   "kind": "train_station",
+   "locality": "Indiranagar 1st Stage",
+   "postcode": "560038",
+   "aliases": [
+    "Indiranagar"
+   ]
+  },
+  {
+   "name": "Jalahalli",
+   "lat": 13.03941,
+   "lon": 77.519735,
+   "kind": "station",
+   "locality": "Peenya",
+   "postcode": "560058",
+   "aliases": [
+    "Jalahalli Metro Station"
+   ]
+  },
+  {
+   "name": "Jayadeva Hospital",
+   "lat": 12.916731,
+   "lon": 77.599966,
+   "kind": "station",
+   "locality": "J.P Nagar",
+   "postcode": "560041",
+   "aliases": [
+    "Jayadeva Metro Station"
+   ]
+  },
+  {
+   "name": "Jayanagar 4th Block",
+   "lat": 12.926574,
+   "lon": 77.583504,
+   "kind": "quarter",
+   "locality": "Tilak Nagara",
+   "postcode": "560011",
+   "aliases": []
+  },
+  {
+   "name": "Jayanagara Metro Station",
+   "lat": 12.928771,
+   "lon": 77.580345,
+   "kind": "bus_stop",
+   "locality": "Geetha Colony",
+   "postcode": "560011",
+   "aliases": [
+    "Jayanagar metro station"
+   ]
+  },
+  {
+   "name": "Jnanabharathi",
+   "lat": 12.93542,
+   "lon": 77.512177,
+   "kind": "station",
+   "locality": "Jnana Bharathi",
+   "postcode": "560056",
+   "aliases": [
+    "Jnanabharathi Metro Station"
+   ]
+  },
+  {
+   "name": "Jyoti Nivas College",
+   "lat": 12.935223,
+   "lon": 77.614237,
+   "kind": "bus_stop",
+   "locality": "Kormangala West",
+   "postcode": "560095",
+   "aliases": []
+  },
+  {
+   "name": "Kamakya Layout",
+   "lat": 12.923967,
+   "lon": 77.549266,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": "560085",
+   "aliases": [
+    "Kamakya"
+   ]
+  },
+  {
+   "name": "Kanakapura Road",
+   "lat": 12.939098,
+   "lon": 77.575405,
+   "kind": "primary",
+   "locality": "Yediyuru",
+   "postcode": "560004",
+   "aliases": []
+  },
+  {
+   "name": "Kempegowda International Airport",
+   "lat": 13.197605,
+   "lon": 77.707486,
+   "kind": "aerodrome",
+   "locality": "Hunasuru",
+   "postcode": "560300",
+   "aliases": [
+    "Bengaluru Airport",
+    "KIA"
+   ]
+  },
+  {
+   "name": "Kengeri",
+   "lat": 12.917657,
+   "lon": 77.483757,
+   "kind": "station",
+   "locality": "Kengeri",
+   "postcode": "560060",
+   "aliases": [
+    "Kengeri Metro Station"
+   ]
+  },
+  {
+   "name": "Kengeri Satellite Town",
+   "lat": 12.923916,
+   "lon": 77.485002,
+   "kind": "bus_stop",
+   "locality": "Kengeri Satelite Town",
+   "postcode": "560060",
+   "aliases": []
+  },
+  {
+   "name": "Kidwai Memorial Institute of Oncology",
+   "lat": 12.936425,
+   "lon": 77.598166,
+   "kind": "hospital",
+   "locality": "Chinnayanapalya",
+   "postcode": "560029",
+   "aliases": []
+  },
+  {
+   "name": "Konanakunte Cross",
+   "lat": 12.890513,
+   "lon": 77.564676,
+   "kind": "bus_stop",
+   "locality": "Jaraganahalli",
+   "postcode": "560078",
+   "aliases": []
+  },
+  {
+   "name": "Krishna Rajendra Market",
+   "lat": 12.960896,
+   "lon": 77.57464,
+   "kind": "stop",
+   "locality": "K.R Market",
+   "postcode": "560002",
+   "aliases": []
+  },
+  {
+   "name": "Kundalahalli",
+   "lat": 12.977594,
+   "lon": 77.715559,
+   "kind": "station",
+   "locality": "Channama Layout",
+   "postcode": "560048",
+   "aliases": [
+    "Kundalahalli Metro Station"
+   ]
+  },
+  {
+   "name": "Lalbagh Botanical Gardens",
+   "lat": 12.948857,
+   "lon": 77.586909,
+   "kind": "park",
+   "locality": "Ashoka Pillar",
+   "postcode": null,
+   "aliases": [
+    "Lalbagh Botanical Garden"
+   ]
+  },
+  {
+   "name": "M Chinnaswamy Stadium",
+   "lat": 12.978813,
+   "lon": 77.599577,
+   "kind": "stadium",
+   "locality": "Shanthala Nagar",
+   "postcode": "560001",
+   "aliases": [
+    "Chinnaswamy Stadium"
+   ]
+  },
+  {
+   "name": "MS Ramaiah Institute of Technology",
+   "lat": 13.03106,
+   "lon": 77.565452,
+   "kind": "university",
+   "locality": "Mathikere",
+   "postcode": "560054",
+   "aliases": [
+    "MSRIT",
+    "Ramaiah"
+   ]
+  },
+  {
+   "name": "Magadi Road",
+   "lat": 12.975653,
+   "lon": 77.555355,
+   "kind": "stop",
+   "locality": "Gopalpura",
+   "postcode": "560023",
+   "aliases": []
+  },
+  {
+   "name": "Mahatma Gandhi Road",
+   "lat": 12.975526,
+   "lon": 77.60679,
+   "kind": "station",
+   "locality": "Shanthala Nagar",
+   "postcode": "560001",
+   "aliases": [
+    "MG Road Metro Station",
+    "MG Road"
+   ]
+  },
+  {
+   "name": "Mallathahalli",
+   "lat": 12.962321,
+   "lon": 77.505723,
+   "kind": "quarter",
+   "locality": "Vinayaka Layout",
+   "postcode": "560072",
+   "aliases": []
+  },
+  {
+   "name": "Malleshwaram",
+   "lat": 13.007612,
+   "lon": 77.56469,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Manipal Hospital",
+   "lat": 12.959846,
+   "lon": 77.649214,
+   "kind": "bus_stop",
+   "locality": "Corporation Colony",
+   "postcode": "560008",
+   "aliases": [
+    "Manipal Hospital Old Airport Road"
+   ]
+  },
+  {
+   "name": "Mantri Square Sampige Road",
+   "lat": 12.990475,
+   "lon": 77.570762,
+   "kind": "stop",
+   "locality": "Valluvarpuram",
+   "postcode": "560021",
+   "aliases": []
+  },
+  {
+   "name": "Manyata Tech Park",
+   "lat": 13.048289,
+   "lon": 77.6211,
+   "kind": "commercial",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Marathahalli",
+   "lat": 12.955257,
+   "lon": 77.698416,
+   "kind": "suburb",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Mysore Road",
+   "lat": 12.962342,
+   "lon": 77.564287,
+   "kind": "secondary",
+   "locality": "IPD Salappa Ward",
+   "postcode": "560053",
+   "aliases": []
+  },
+  {
+   "name": "Nadaprabhu Kempegowda Station, Majestic",
+   "lat": 12.975708,
+   "lon": 77.572876,
+   "kind": "station",
+   "locality": "Gandhinagar",
+   "postcode": "560009",
+   "aliases": [
+    "Majestic",
+    "Majestic Metro",
+    "Kempegowda Bus Station",
+    "Majestic Bus Stand"
+   ]
+  },
+  {
+   "name": "Nagarbhavi",
+   "lat": 12.951235,
+   "lon": 77.519054,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Nagasandra",
+   "lat": 13.047954,
+   "lon": 77.500142,
+   "kind": "station",
+   "locality": "Manjunatha Nagar",
+   "postcode": "560073",
+   "aliases": [
+    "Nagasandra Metro Station"
+   ]
+  },
+  {
+   "name": "Nallurahalli",
+   "lat": 12.976641,
+   "lon": 77.724885,
+   "kind": "station",
+   "locality": "Kundalahalli",
+   "postcode": "560066",
+   "aliases": [
+    "Nallurhalli"
+   ]
+  },
+  {
+   "name": "Nayandahalli",
+   "lat": 12.941325,
+   "lon": 77.521212,
+   "kind": "station",
+   "locality": "Nayandahalli",
+   "postcode": "560039",
+   "aliases": [
+    "Nayandahalli Metro Station"
+   ]
+  },
+  {
+   "name": "Nayandahalli Junction",
+   "lat": 12.945319,
+   "lon": 77.528086,
+   "kind": "yes",
+   "locality": "Deepanjali Nagara",
+   "postcode": "560039",
+   "aliases": []
+  },
+  {
+   "name": "Old Police Station Rajajinagara",
+   "lat": 12.989337,
+   "lon": 77.554333,
+   "kind": "bus_stop",
+   "locality": "Rajajinagar 3rd Block",
+   "postcode": "560010",
+   "aliases": [
+    "Rajajinagar metro station"
+   ]
+  },
+  {
+   "name": "Orion mall",
+   "lat": 13.010982,
+   "lon": 77.555179,
+   "kind": "retail",
+   "locality": "Subramanya Nagar 2nd Stage",
+   "postcode": "560055",
+   "aliases": []
+  },
+  {
+   "name": "Outer Ring Road",
+   "lat": 12.926292,
+   "lon": 77.676959,
+   "kind": "trunk",
+   "locality": "Bellandur",
+   "postcode": "560103",
+   "aliases": [
+    "Outer Ring Road Bellandur"
+   ]
+  },
+  {
+   "name": "PES University",
+   "lat": 12.934236,
+   "lon": 77.534324,
+   "kind": "university",
+   "locality": "Veerabhadra Nagara",
+   "postcode": "560085",
+   "aliases": []
+  },
+  {
+   "name": "Pattanagere",
+   "lat": 12.92006,
+   "lon": 77.506701,
+   "kind": "quarter",
+   "locality": "Mylasandra",
+   "postcode": "560098",
+   "aliases": []
+  },
+  {
+   "name": "Peenya",
+   "lat": 13.033051,
+   "lon": 77.533223,
+   "kind": "stop",
+   "locality": "Goragunte Palya",
+   "postcode": "560058",
+   "aliases": []
+  },
+  {
+   "name": "Ragigudda-Silk Board Integrated Flyover",
+   "lat": 12.917122,
+   "lon": 77.588777,
+   "kind": "primary",
+   "locality": "DK Naik Nagar",
+   "postcode": "560041",
+   "aliases": [
+    "Ragigudda"
+   ]
+  },
+  {
+   "name": "Rajajinagar",
+   "lat": 13.000536,
+   "lon": 77.5497,
+   "kind": "stop",
+   "locality": "Ketamaranahalli",
+   "postcode": "560010",
+   "aliases": []
+  },
+  {
+   "name": "Rajarajeshwari Nagar",
+   "lat": 12.927441,
+   "lon": 77.515522,
+   "kind": "suburb",
+   "locality": "Rajarajeshwari Nagara",
+   "postcode": "560098",
+   "aliases": []
+  },
+  {
+   "name": "Rashtreeya Vidyalaya Road",
+   "lat": 12.92096,
+   "lon": 77.580095,
+   "kind": "stop",
+   "locality": "Pattabhirama Nagara",
+   "postcode": "560070",
+   "aliases": []
+  },
+  {
+   "name": "Sampige Road",
+   "lat": 12.992671,
+   "lon": 77.571507,
+   "kind": "primary",
+   "locality": "Valluvarpuram",
+   "postcode": "560021",
+   "aliases": []
+  },
+  {
+   "name": "Sandal Soap Factory",
+   "lat": 13.014718,
+   "lon": 77.554028,
+   "kind": "stop",
+   "locality": "Goraguntepalya",
+   "postcode": "560022",
+   "aliases": []
+  },
+  {
+   "name": "Sarjapur Road",
+   "lat": 12.924488,
+   "lon": 77.645142,
+   "kind": "primary",
+   "locality": "Agaram",
+   "postcode": "560034",
+   "aliases": []
+  },
+  {
+   "name": "Sony World Signal",
+   "lat": 12.93696,
+   "lon": 77.626678,
+   "kind": "bus_stop",
+   "locality": "Maistripalaya",
+   "postcode": "560034",
+   "aliases": [
+    "Sony World Junction"
+   ]
+  },
+  {
+   "name": "South End Circle",
+   "lat": 12.938262,
+   "lon": 77.580077,
+   "kind": "stop",
+   "locality": "Kankanpalya",
+   "postcode": "560069",
+   "aliases": []
+  },
+  {
+   "name": "Srirampura",
+   "lat": 12.996495,
+   "lon": 77.563299,
+   "kind": "stop",
+   "locality": "Maruthi Extension",
+   "postcode": "560021",
+   "aliases": []
+  },
+  {
+   "name": "St.John's Medical College Hospital",
+   "lat": 12.929678,
+   "lon": 77.618358,
+   "kind": "hospital",
+   "locality": "Kormangala West",
+   "postcode": "560034",
+   "aliases": [
+    "St. John's Medical College Hospital",
+    "St Johns Hospital"
+   ]
+  },
+  {
+   "name": "Sumanahalli Flyover",
+   "lat": 12.980852,
+   "lon": 77.516586,
+   "kind": "trunk",
+   "locality": "Malagala",
+   "postcode": "560091",
+   "aliases": [
+    "Sumanahalli"
+   ]
+  },
+  {
+   "name": "Swami Vivekananda Road",
+   "lat": 12.985913,
+   "lon": 77.644907,
+   "kind": "stop",
+   "locality": "New Baiyyappanahalli Extension",
+   "postcode": "560038",
+   "aliases": []
+  },
+  {
+   "name": "Tin Factory Flyover",
+   "lat": 12.997094,
+   "lon": 77.669591,
+   "kind": "trunk",
+   "locality": "Darga Mohalla",
+   "postcode": "560016",
+   "aliases": [
+    "Tin Factory"
+   ]
+  },
+  {
+   "name": "Tumkur Road",
+   "lat": 13.015802,
+   "lon": 77.555851,
+   "kind": "trunk",
+   "locality": "Goraguntepalya",
+   "postcode": "560012",
+   "aliases": []
+  },
+  {
+   "name": "Ulsoor Lake",
+   "lat": 12.982389,
+   "lon": 77.619167,
+   "kind": "lake",
+   "locality": "K Kamaraj Ward",
+   "postcode": "560042",
+   "aliases": []
+  },
+  {
+   "name": "Uttarahalli",
+   "lat": 12.905568,
+   "lon": 77.545544,
+   "kind": "suburb",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Vajarahalli",
+   "lat": 12.877522,
+   "lon": 77.544807,
+   "kind": "stop",
+   "locality": "BCMC Layout",
+   "postcode": "560062",
+   "aliases": []
+  },
+  {
+   "name": "Victoria Hospital",
+   "lat": 12.963503,
+   "lon": 77.573711,
+   "kind": "hospital",
+   "locality": "IPD Salappa Ward",
+   "postcode": "560018",
+   "aliases": []
+  },
+  {
+   "name": "Vidhana Soudha",
+   "lat": 12.979745,
+   "lon": 77.590617,
+   "kind": "government",
+   "locality": "High Grounds",
+   "postcode": "560001",
+   "aliases": []
+  },
+  {
+   "name": "Vijayanagar",
+   "lat": 12.970954,
+   "lon": 77.537385,
+   "kind": "stop",
+   "locality": "M C Layout",
+   "postcode": "560040",
+   "aliases": []
+  },
+  {
+   "name": "Whitefield (Kadugodi)",
+   "lat": 12.995743,
+   "lon": 77.757949,
+   "kind": "station",
+   "locality": "Belathur",
+   "postcode": "560067",
+   "aliases": []
+  },
+  {
+   "name": "Yelachenahalli",
+   "lat": 12.900651,
+   "lon": 77.569226,
+   "kind": "administrative",
+   "locality": null,
+   "postcode": null,
+   "aliases": []
+  },
+  {
+   "name": "Yeshwanthpur Railway Station",
+   "lat": 13.019221,
+   "lon": 77.553257,
+   "kind": "bus_stop",
+   "locality": "Goraguntepalya",
+   "postcode": "560022",
+   "aliases": [
+    "Yeshwanthpur metro station"
+   ]
+  },
+  {
+   "name": "Yesvantpur Junction",
+   "lat": 13.023773,
+   "lon": 77.55077,
+   "kind": "station",
+   "locality": "Goraguntepalya",
+   "postcode": "560022",
+   "aliases": []
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Live location · Route Resilience</title>
+<link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/styles.css">
+<style>
+  body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--bg); }
+  .share-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .share-head img { width: 32px; height: 32px; }
+  .share-head b { display: block; font-size: 15px; }
+  .share-head small { color: var(--muted); font-size: 12.5px; }
+  .share-head .pill { margin-left: auto; }
+  .share-card { position: absolute; z-index: 10; left: 12px; right: 12px; bottom: 16px; max-width: 420px; margin: 0 auto; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--float); display: grid; gap: 6px; font-size: 14px; }
+  .share-card a { font-weight: 500; }
+</style>
+</head>
+<body>
+  <header class="share-head">
+    <img src="/img/logo.svg" alt="">
+    <div><b id="who">Live location</b><small id="when">Loading…</small></div>
+    <span class="pill" id="state">Connecting</span>
+  </header>
+  <main style="position:relative;min-height:0">
+    <div id="share-map" style="position:absolute;inset:0"></div>
+    <div class="share-card" id="card" hidden></div>
+  </main>
+<script src="/js/data.js"></script>
+<script src="/js/map.js"></script>
+<script>
+(function () {
+  'use strict';
+  const token = location.pathname.split('/').pop();
+  SN.refreshColors();
+  const map = new SN.Map(document.getElementById('share-map'), { label: 'Shared live location' });
+  map.setBasemap('streets');
+  const esc = SN.util.esc;
+  let first = true;
+  async function load() {
+    let d;
+    try {
+      const r = await fetch('/api/share/' + encodeURIComponent(token), { cache: 'no-store' });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Unavailable');
+    } catch (e) {
+      document.getElementById('state').textContent = 'Ended';
+      document.getElementById('state').className = 'pill';
+      document.getElementById('when').textContent = e.message;
+      return;
+    }
+    document.getElementById('who').textContent = d.name + (d.active ? ' is sharing their location' : ' stopped sharing');
+    const ago = d.updated_s_ago < 60 ? 'just now' : Math.round(d.updated_s_ago / 60) + ' min ago';
+    document.getElementById('when').textContent = 'Updated ' + ago;
+    const st = document.getElementById('state');
+    st.textContent = d.active ? 'Live' : 'Stopped'; st.className = 'pill ' + (d.active ? 'ok' : '');
+    const card = document.getElementById('card');
+    card.hidden = false;
+    card.innerHTML = (d.dest ? `<div>Heading to <b>${esc(d.dest)}</b></div>` : '') + (d.eta ? `<div>Expected around <b>${esc(d.eta)}</b>${d.mode ? ' · ' + esc(d.mode) : ''}</div>` : '') +
+      `<a href="https://www.google.com/maps?q=${d.lat},${d.lon}" target="_blank" rel="noreferrer">Open in Google Maps ↗</a>`;
+    map.scene = { currentLocation: { lat: d.lat, lon: d.lon }, legend: [] };
+    if (first) { first = false; requestAnimationFrame(() => { map._resize(); map.centerOn(d.lat, d.lon, 16); }); }
+    map.draw();
+    if (d.active) setTimeout(load, 10000);
+  }
+  load();
+})();
+</script>
+</body>
+</html>

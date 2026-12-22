@@ -153,6 +153,8 @@ def route_geojson(graph, route):
                 "u": u,
                 "v": v,
                 "key": key,
+                "road_name": _road_label(graph[u][v][key]),
+                "length_m": graph[u][v][key].get("length"),
             },
         })
 
@@ -179,29 +181,95 @@ def network_summary():
     }
 
 
+CRITICALITY_REPORT = (
+    Path(__file__).resolve().parents[2]
+    / "data"
+    / "processed"
+    / "koramangala_criticality.json"
+)
+
+
+def _bearing_label(geometry):
+    """Compass direction of travel from the first to the last vertex."""
+    (lon1, lat1), (lon2, lat2) = geometry[0], geometry[-1]
+    dx = (lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
+    dy = lat2 - lat1
+    if not dx and not dy:
+        return "Unknown direction"
+    names = ["Northbound", "North-eastbound", "Eastbound", "South-eastbound",
+             "Southbound", "South-westbound", "Westbound", "North-westbound"]
+    return names[round((math.degrees(math.atan2(dx, dy)) % 360) / 45) % 8]
+
+
+def _road_label(edge):
+    name = edge.get("name")
+    if isinstance(name, list):
+        name = " / ".join(dict.fromkeys(name))
+    return name or "Unnamed road"
+
+
 @lru_cache(maxsize=1)
 def critical_roads_data():
+    """Rank road corridors by hypothetical closure impact.
+
+    Uses the precomputed 100-journey report when present; otherwise samples
+    journeys live. Directed edges that form a chain with identical impact are
+    merged into one corridor, since closing any one of them has the same effect.
+    """
     from src.graph.real_criticality import rank_critical_roads, sample_od_pairs
+    import json
 
     graph = get_graph()
-    journeys = sample_od_pairs(graph, count=10, seed=42)
-    ranked = rank_critical_roads(graph, journeys, max_candidates=10)
-    roads = []
-    for rank, result in enumerate(ranked, 1):
+    results = None
+    if CRITICALITY_REPORT.exists():
+        try:
+            results = json.loads(CRITICALITY_REPORT.read_text(encoding="utf-8"))["results"]
+            results = [r for r in results if graph.has_edge(*r["edge"])]
+        except (OSError, ValueError, KeyError, TypeError):
+            results = None
+    if not results:
+        journeys = sample_od_pairs(graph, count=10, seed=42)
+        results = rank_critical_roads(graph, journeys, max_candidates=10)
+    journeys_evaluated = max((r["journeys_evaluated"] for r in results), default=0)
+
+    corridors = []
+    for result in results:
         u, v, key = result["edge"]
         edge = graph[u][v][key]
+        label = _road_label(edge)
+        signature = (label, result["lost_journeys"], result["total_extra_metres"])
+        geometry = edge_geometry(graph, u, v, key)
+        match = next((c for c in corridors if c["_sig"] == signature), None)
+        if match is None:
+            match = {"_sig": signature, "_nodes": set(), "road_name": label,
+                     "highway": edge.get("highway") if not isinstance(edge.get("highway"), list) else edge["highway"][0],
+                     "segments": [], "length_m": 0.0, "impact": result}
+            corridors.append(match)
+        match["_nodes"].update((u, v))
+        match["length_m"] += float(edge.get("length") or 0)
+        match["segments"].append({"u": u, "v": v, "key": key, "geometry": geometry})
+
+    roads = []
+    for rank, corridor in enumerate(corridors[:12], 1):
+        first = corridor["segments"][0]
+        all_points = [p for s in corridor["segments"] for p in s["geometry"]]
+        middle = all_points[len(all_points) // 2]
         roads.append({
             "rank": rank,
-            "segment_id": f"osm:{u}:{v}:{key}",
-            "road_name": edge.get("name", "Unnamed road"),
-            "direction": f"{u} → {v}",
-            "length_m": edge.get("length"),
-            "geometry": edge_geometry(graph, u, v, key),
-            "impact": result,
+            "segment_id": f"osm:{first['u']}:{first['v']}:{first['key']}",
+            "road_name": corridor["road_name"],
+            "highway": corridor["highway"],
+            "direction": _bearing_label([corridor["segments"][0]["geometry"][0], corridor["segments"][-1]["geometry"][-1]]),
+            "length_m": round(corridor["length_m"], 1),
+            "midpoint": {"lat": middle[1], "lon": middle[0]},
+            "geometry": first["geometry"],
+            "segments": corridor["segments"],
+            "edges": [{"u": s["u"], "v": s["v"], "key": s["key"]} for s in corridor["segments"]],
+            "impact": corridor["impact"],
         })
     return {
-        "method": "Hypothetical directed-edge closures evaluated on 10 reproducibly sampled journeys.",
-        "sampled_journeys": len(journeys),
+        "method": f"Hypothetical directed-edge closures evaluated on {journeys_evaluated} reproducibly sampled journeys.",
+        "sampled_journeys": journeys_evaluated,
         "roads": roads,
     }
 
@@ -410,18 +478,45 @@ def nearest_road(request: RoadSelectionRequest):
         "u": u,
         "v": v,
         "key": key,
-        "road_name": edge_data.get(
-            "name", "Unnamed road"
-        ),
+        "road_name": _road_label(edge_data),
         "length_m": edge_data.get("length"),
         "distance_from_click_m": round(
             best_distance, 2
         ),
         "geometry": geometry,
         "satellite_evidence": satellite_evidence(geometry, set(map(str, way_ids))),
-        "direction": f"{u} → {v}",
+        "direction": _bearing_label(geometry),
+        "highway": edge_data.get("highway") if not isinstance(edge_data.get("highway"), list) else edge_data["highway"][0],
+        "oneway": bool(edge_data.get("oneway")) and edge_data.get("oneway") not in ("False", "false"),
         "reverse_edges": reverse_edge_ids(
             graph, u, v
         ),
     }
 
+
+
+class RoadEdgesRequest(BaseModel):
+    road_name: str = Field(min_length=2, max_length=120)
+    south: float = Field(ge=-90, le=90)
+    west: float = Field(ge=-180, le=180)
+    north: float = Field(ge=-90, le=90)
+    east: float = Field(ge=-180, le=180)
+
+
+def road_edges(request: RoadEdgesRequest):
+    """Directed edges of a named road whose geometry lies inside a bounding box.
+
+    Used to apply a documented, road-level closure (for example a barricaded
+    corridor) instead of a single clicked segment.
+    """
+    graph = get_graph()
+    edges = []
+    for u, v, key, data in graph.edges(keys=True, data=True):
+        if _road_label(data).lower() != request.road_name.lower() and request.road_name.lower() not in _road_label(data).lower().split(" / "):
+            continue
+        geometry = edge_geometry(graph, u, v, key)
+        if all(request.south <= lat <= request.north and request.west <= lon <= request.east for lon, lat in geometry):
+            edges.append({"u": u, "v": v, "key": key, "geometry": geometry})
+    if not edges:
+        raise HTTPException(status_code=404, detail=f"No mapped segments of {request.road_name} in that area.")
+    return {"road_name": request.road_name, "edges": edges}
