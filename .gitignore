@@ -23,3 +23,6 @@ config/ml.json
 data/areas/
 data/cache/
 config/secrets.json
+
+# TLS certificates for https (phones)
+*.pem

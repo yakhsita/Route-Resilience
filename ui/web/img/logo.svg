@@ -1,20 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Route Resilience">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1F3B73"/>
-      <stop offset="1" stop-color="#0F1B33"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0A1A33"/>
+      <stop offset=".55" stop-color="#123A6B"/>
+      <stop offset="1" stop-color="#0D2748"/>
     </linearGradient>
-    <linearGradient id="path" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#5EEAD4"/>
-      <stop offset="1" stop-color="#FFFFFF"/>
+    <radialGradient id="glow" cx="32" cy="27" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6FB6FF" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#6FB6FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="asphalt" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#1B1F26"/>
+      <stop offset="1" stop-color="#3A414D"/>
     </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB15C"/>
+      <stop offset=".6" stop-color="#F26B1D"/>
+      <stop offset="1" stop-color="#C94A0B"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <!-- the direct route, blocked -->
-  <path d="M17 47 L47 17" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>
-  <path d="M29 29 l6 6 m0 -6 l-6 6" stroke="#F97362" stroke-width="3.2" stroke-linecap="round"/>
-  <!-- the resilient route around it -->
-  <path d="M17 47 C 17 36, 22 31, 28 44 C 33 54, 46 38, 47 17" fill="none" stroke="url(#path)" stroke-width="4.2" stroke-linecap="round"/>
-  <circle cx="17" cy="47" r="5" fill="#0F1B33" stroke="#FFFFFF" stroke-width="3"/>
-  <circle cx="47" cy="17" r="5.5" fill="#F7883C" stroke="#FFFFFF" stroke-width="2.5"/>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#sky)"/>
+    <rect width="64" height="64" fill="url(#glow)"/>
+    <!-- road in perspective, bending slightly towards the horizon -->
+    <path d="M6 64 C 18 50, 26 38, 30.4 28.5 L 33.6 28.5 C 36 38, 44 50, 58 64 Z" fill="url(#asphalt)"/>
+    <path d="M6 64 C 18 50, 26 38, 30.4 28.5" fill="none" stroke="#E9EEF5" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M58 64 C 44 50, 36 38, 33.6 28.5" fill="none" stroke="#E9EEF5" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- centre line: dashes shrink with distance -->
+    <g fill="#F5C04A">
+      <path d="M30.6 64 L 33.6 64 L 33.2 56.5 L 31 56.5 Z"/>
+      <path d="M31.3 51.5 L 33.1 51.5 L 32.9 46.5 L 31.5 46.5 Z"/>
+      <path d="M31.7 43 L 32.8 43 L 32.7 39.6 L 31.8 39.6 Z"/>
+      <path d="M31.9 37 L 32.6 37 L 32.55 34.8 L 31.95 34.8 Z"/>
+      <path d="M32.05 33 L 32.45 33 L 32.42 31.6 L 32.08 31.6 Z"/>
+    </g>
+    <!-- destination pin with a soft shadow on the road -->
+    <ellipse cx="32" cy="28.6" rx="4.2" ry="1.2" fill="#000" opacity=".45"/>
+    <path d="M32 28 C 32 28, 23.5 19.6, 23.5 13.8 A 8.5 8.5 0 0 1 40.5 13.8 C 40.5 19.6, 32 28, 32 28 Z" fill="url(#pin)" stroke="#7A2A04" stroke-opacity=".35" stroke-width=".6"/>
+    <path d="M25.2 12.6 A 6.9 6.9 0 0 1 38.8 12.6 C 36 10.4, 28 10.4, 25.2 12.6 Z" fill="url(#shine)"/>
+    <circle cx="32" cy="13.9" r="3.1" fill="#FFFFFF"/>
+    <circle cx="32" cy="13.9" r="1.25" fill="#C94A0B"/>
+  </g>
+  <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#FFFFFF" stroke-opacity=".12"/>
 </svg>

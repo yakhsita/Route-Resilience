@@ -2,7 +2,7 @@
 import math
 
 from core.incident_model import evaluate_dataset, predict
-from core.risk_engine import DEFAULT_WEIGHTS, calculate_risk
+from core.risk_engine import DEFAULT_WEIGHTS
 
 KERNEL_BANDWIDTH = 0.24
 
@@ -53,31 +53,6 @@ def contains(zone, lon, lat):
     return west <= lon <= east and south <= lat <= north
 
 
-def route_zone_weights(route, zones):
-    """Integrate the length of each polyline segment inside each demo rectangle."""
-    weights = [0.0] * len(zones)
-    total = 0.0
-    for start, end in zip(route["geometry"]["coordinates"], route["geometry"]["coordinates"][1:]):
-        dx, dy = end[0]-start[0], end[1]-start[1]
-        length = math.hypot(dx*111320*math.cos(math.radians((start[1]+end[1])/2)), dy*110574)
-        total += length
-        cuts = {0.0, 1.0}
-        for zone in zones:
-            west, south, east, north = zone["bounds"]
-            if dx:
-                cuts.update(t for edge in (west,east) if 0 < (t := (edge-start[0])/dx) < 1)
-            if dy:
-                cuts.update(t for edge in (south,north) if 0 < (t := (edge-start[1])/dy) < 1)
-        cuts = sorted(cuts)
-        for a, b in zip(cuts, cuts[1:]):
-            mid = (a+b)/2
-            lon, lat = start[0]+dx*mid, start[1]+dy*mid
-            owner = next((i for i,z in enumerate(zones) if contains(z,lon,lat)), None)
-            if owner is not None:
-                weights[owner] += length*(b-a)
-    return [w/total if total else 0.0 for w in weights]
-
-
 def field_contains(latitude,longitude,zones):
     return any(contains({"bounds":zone.get("coverage_bounds",zone["bounds"])},longitude,latitude) for zone in zones)
 
@@ -97,11 +72,6 @@ def kernel_factors(latitude, longitude, zones):
         contribution=math.exp(-0.5*distance)
         for name in totals:totals[name]+=contribution*zone[name]
     return {name:min(1.0,value) for name,value in totals.items()}
-
-
-def point_risk(latitude,longitude,zones):
-    values=kernel_factors(latitude,longitude,zones) if field_contains(latitude,longitude,zones) else {name:1.0 for name in ("historical_incidents","lighting_deficiency","isolation")}
-    return calculate_risk({**values,"live_hazards":0.0,"uncertainty":1.0})
 
 
 def synthetic_route_factors(route, zones):

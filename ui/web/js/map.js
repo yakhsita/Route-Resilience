@@ -117,7 +117,6 @@
     minus: '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
     fit: '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   };
-  const REPORT_COLOR = { accident: '#C2302A', disaster: '#1F5BD6', construction: '#D98A12', other_issue: '#6B6F76' };
 
   class RRMap {
     constructor(host, opts = {}) {
@@ -345,13 +344,28 @@
     _wire() {
       const host = this.host;
       let down = null, moved = false, samples = [];
+      // two-finger pinch on phones: step the zoom each time the fingers spread or close enough
+      const touches = new Map();
+      let pinch = null;
+      const spread = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
       host.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' && !e.target.closest('button, a, input, .map-pop')) {
+          touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touches.size === 2) { down = null; host.classList.remove('is-drag'); pinch = { d: spread().d }; return; }
+        }
         if (e.button !== 0 || e.target.closest('button, a, input, .map-pop')) return;
         cancelAnimationFrame(this._anim);
         down = { x: e.clientX, y: e.clientY, cx: this.M.cx, cy: this.M.cy, id: e.pointerId };
         moved = false; samples = [[performance.now(), e.clientX, e.clientY]];
       });
       host.addEventListener('pointermove', (e) => {
+        if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && touches.size === 2) {
+          if (this._zooming) return;
+          const now = spread(), ratio = now.d / pinch.d, r = host.getBoundingClientRect();
+          if (ratio > 1.45 || ratio < 0.69) { this.zoomBy(ratio > 1 ? 1 : -1, now.x - r.left, now.y - r.top); pinch.d = now.d; }
+          return;
+        }
         if (!down || e.pointerId !== down.id || this._zooming) return;
         const dx = e.clientX - down.x, dy = e.clientY - down.y;
         if (!moved && Math.hypot(dx, dy) > 4) {
@@ -364,6 +378,8 @@
         }
       });
       const up = (e) => {
+        touches.delete(e.pointerId);
+        if (touches.size < 2 && pinch) { pinch = null; down = null; return; }
         if (!down || e.pointerId !== down.id) return;
         const wasMoved = moved;
         down = null; host.classList.remove('is-drag');

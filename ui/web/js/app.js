@@ -265,7 +265,7 @@
     };
   }
 
-  SN.ui = { makeCompare, toast, showError, segCtl, fmtDist, fmtMin, fmtPoint, timeAgo, parsePoint, Endpoint, freshLocation, icon, nearPath, $, $$, store };
+  SN.ui = { makeCompare, toast, showError, segCtl, fmtDist, timeAgo, Endpoint, freshLocation, icon, $, $$, store };
 
   /* ================= settings ================= */
   const settings = SN.settings = {
@@ -302,7 +302,7 @@
     if (id === current) return;
     current = id; SN.currentView = id;
     $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + id; });
-    $$('.nav-item').forEach((a) => { if (a.dataset.view === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('.nav-item, .tab-item').forEach((a) => { if (a.dataset.view === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('#view-title').textContent = VIEWS[id][0];
     $('#view-sub').textContent = VIEWS[id][1];
     document.title = VIEWS[id][0] + ' · Route Resilience';
@@ -322,6 +322,26 @@
     $('#sb-toggle').setAttribute('aria-label', c ? 'Expand sidebar' : 'Collapse sidebar');
   });
   $('#menu-btn').addEventListener('click', () => shell.classList.add('nav-open'));
+  $('#tab-more').addEventListener('click', () => shell.classList.add('nav-open'));
+
+  /* ================= installable phone app ================= */
+  // the service worker needs a secure origin: https, or http://localhost / 127.0.0.1
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* app still works online */ }));
+  }
+  let installPrompt = null;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('#install-btn').hidden = false; });
+  $('#install-btn').addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    installPrompt = null; $('#install-btn').hidden = true;
+    if (outcome === 'accepted') toast('Installed. Open Route Resilience from your home screen.');
+  });
+  if (standalone) $('#install-card').hidden = true;
+  else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('#install-hint').textContent = 'On iPhone: tap the Share button in Safari, then "Add to Home Screen". It opens full-screen like an app.';
+  else if (!window.isSecureContext) $('#install-hint').textContent = 'Installing needs a secure address (https, or localhost on this computer). Start the server with --cert and --key, or use a tunnel; see the README.';
   $('#scrim').addEventListener('click', () => shell.classList.remove('nav-open'));
 
   /* ================= emergency menu ================= */
@@ -790,8 +810,6 @@
     const path = onGraph ? SN.geo.fromLonLat(road.geometry) : null;
     const name = onGraph ? road.road_name : (address?.road || 'Unnamed road');
     const addr = data.formatAddress(address, onGraph ? road.road_name : null);
-    const sat = onGraph ? road.satellite_evidence : null;
-    const satText = !sat ? '' : sat.status === 'matched' ? `${sat.segments.length} segment(s), ${sat.segments.filter((s) => s.evidence_status === 'review_required').length} flagged` : sat.status === 'unavailable' ? 'Dataset unavailable' : 'No coverage here';
     const mid = path ? SN.geo.pathMid(path) : [lat, lon];
     holder.inspect = {
       path, road: onGraph ? road : null,
@@ -800,7 +818,7 @@
         html: `<h4>${esc(name)}</h4><p class="addr">${esc(addr || 'Address unavailable')}</p>` +
           (onGraph ? `<dl class="kv"><dt>Direction</dt><dd>${esc(road.direction)}${road.reverse_edges?.length ? ' · two-way' : ' · one-way'}</dd>
             <dt>Segment</dt><dd>${fmtDist(road.length_m)}${road.highway ? ' · ' + esc(String(road.highway).replace('_', ' ')) + ' road' : ''}</dd>
-            <dt>Satellite</dt><dd>${esc(satText)}</dd><dt>Graph ID</dt><dd class="mono" style="font-size:11px">${esc(road.segment_id)}</dd></dl>`
+            <dt>Graph ID</dt><dd class="mono" style="font-size:11px">${esc(road.segment_id)}</dd></dl>`
             : '<p class="hint" style="margin-top:8px">Outside the built-in Koramangala graph. Use <b>Analyse area here</b> to build the road network for this place.</p>') +
           `<div class="pop-actions"><button class="btn sm" type="button" data-pop="report">${icon('alert')}Report issue here</button>${extraActions || ''}</div>`,
         onMount: (pop) => {

@@ -11,7 +11,6 @@ from pathlib import Path
 import math
 
 import matplotlib.pyplot as plt
-import networkx as nx
 import osmnx as ox
 
 from src.graph.routing import dijkstra_osm

@@ -60,8 +60,6 @@
   }
 
   const network = {
-    summary: () => request('/api/simulation/network'),
-    critical: () => request('/api/simulation/critical-roads'),
     route: (start, destination, closed_edges) => request('/api/simulation/route', {start, destination, closed_edges}),
     roadEdges: (road_name, bbox) => request('/api/simulation/road-edges', {road_name, south:bbox[0], west:bbox[1], north:bbox[2], east:bbox[3]}),
   };
@@ -178,7 +176,7 @@
 
   SN.data = {
     areas, routeAnalysis, liveIncidents, modelCard,
-    HAZARD_TYPES, HAZARD_LABELS, HAZARD_TITLES, WALK_KMH, START, END, BASE_HAZARDS,
-    getRouteResult, getNearestRoad, reverse, formatAddress, network, request, searchAddress, getHazards, refreshHazards, submitHazard, setHazardStatus, clone, auth,
+    HAZARD_TITLES, WALK_KMH,
+    getRouteResult, getNearestRoad, reverse, formatAddress, network, request, searchAddress, getHazards, refreshHazards, submitHazard, setHazardStatus, auth,
   };
 })();

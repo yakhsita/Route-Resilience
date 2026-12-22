@@ -7,7 +7,6 @@ import pytest
 from src.graph.osm_adapter import (
     validate_osm_graph,
     shortest_route,
-    route_from_coordinates,
     nearest_intersection,
 )
 

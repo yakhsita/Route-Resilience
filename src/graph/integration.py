@@ -9,7 +9,6 @@ from src.graph.criticality import (
     find_articulation_points,
     edge_betweenness,
 )
-from src.graph.resilience import evaluate_edge_failure
 from src.graph.vulnerability import rank_vulnerable_roads
 from src.graph.multi_failure import simulate_multiple_failures
 from src.graph.graph_io import (

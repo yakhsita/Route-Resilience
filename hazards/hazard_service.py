@@ -66,28 +66,3 @@ def set_report_status(hazard_id, status, database_path=None):
     if not isinstance(hazard_id, int) or hazard_id <= 0:
         raise ValueError("Hazard report ID must be a positive integer.")
     database.update_hazard_status(hazard_id, status, database_path=database_path)
-
-
-def apply_confirmed_hazards(graph, reports):
-    """Raise the live-hazard feature only for active, locally confirmed reports."""
-    hazards_by_edge = {}
-    for report in reports:
-        if report["status"] != "confirmed":
-            continue
-        edge_id = report.get("edge_id")
-        if edge_id is None:
-            continue
-        expires_at = report.get("expires_at")
-        if expires_at:
-            expiry = datetime.fromisoformat(expires_at)
-            if expiry.tzinfo is None:
-                expiry = expiry.replace(tzinfo=timezone.utc)
-            if expiry <= datetime.now(timezone.utc):
-                continue
-        hazards_by_edge[edge_id] = hazards_by_edge.get(edge_id, 0) + 1
-
-    for edge in graph["edges"]:
-        count = hazards_by_edge.get(edge["id"], 0)
-        if count:
-            edge["risk_factors"]["live_hazards"] = 1.0
-    return graph

@@ -5,7 +5,6 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from core.journey_service import JourneyService
-from core.road_evidence import satellite_evidence
 from core.tomtom_traffic import TomTomTraffic
 from hazards.database import initialize_database
 
@@ -71,22 +70,6 @@ def test_tomtom_requests_an_avoidance_route(monkeypatch, service):
 def test_missing_tomtom_key_disables_fetch(monkeypatch):
     monkeypatch.delenv("TOMTOM_API_KEY", raising=False)
     assert TomTomTraffic().get([SHORT])["status"] == "disabled"
-
-
-def test_satellite_match_preserves_ids_and_unknown_accessibility(monkeypatch, tmp_path):
-    path = tmp_path / "evidence.geojson"
-    path.write_text(json.dumps({"features": [{
-        "geometry": SHORT["geometry"],
-        "properties": {"segment_id": "example-segment", "osm_way_id": "123",
-                       "evidence_status": "review_required", "accessibility_status": "closed"},
-    }]}), encoding="utf-8")
-    monkeypatch.setenv("ROUTE_RESILIENCE_SATELLITE_FILE", str(path))
-
-    match = satellite_evidence(SHORT["geometry"]["coordinates"], {"123"})
-    assert match["segments"][0]["segment_id"] == "example-segment"
-    assert match["segments"][0]["evidence_status"] == "review_required"
-    assert match["segments"][0]["accessibility_status"] == "unknown"
-    assert satellite_evidence(SHORT["geometry"]["coordinates"], {"456"})["status"] == "no_overlap"
 
 
 def _report(service, hazard_type, status=None):

@@ -1,6 +1,5 @@
 
 from itertools import combinations
-import math
 
 import networkx as nx
 

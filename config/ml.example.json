@@ -1,8 +1,6 @@
 {
-  "_comment": "Copy to config/ml.json (or point ROUTE_RESILIENCE_ML_CONFIG at any JSON file). Paths are relative to the repository root. Omit *_metadata to use the sidecar .json next to each raster.",
-  "image": "data/ml/imagery/source.png",
-  "image_metadata": "data/ml/imagery/source.json",
+  "_comment": "Copy to config/ml.json (or point ROUTE_RESILIENCE_ML_CONFIG at any JSON file). Paths are relative to the repository root. The checkpoint is used by the City roads analyser; image and mask are the defaults for python -m ml.predict.",
   "checkpoint": "data/ml/checkpoints/unet.pt",
-  "mask": "data/ml/predictions/road_mask.png",
-  "mask_metadata": "data/ml/predictions/road_mask.json"
+  "image": "data/ml/imagery/source.png",
+  "mask": "data/ml/predictions/road_mask.png"
 }

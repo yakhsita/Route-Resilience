@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Route Resilience</title>
 <meta name="description" content="Route planning around road closures, incident reporting and road-network criticality analysis for Bengaluru.">
-<meta name="theme-color" content="#16181C">
+<meta name="theme-color" content="#0D2748">
+<meta name="description" content="Routes around closures, accidents and floods in Bengaluru, live traffic, SOS and a road-network analyser.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Route Resilience">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -308,7 +315,7 @@
               <h3>Map</h3>
               <div class="setting-row"><span><b>Default base map</b><small>Used when a map first opens</small></span>
                 <div class="seg" id="set-basemap" role="group" aria-label="Default base map"><button type="button" data-v="streets">Streets</button><button type="button" data-v="satellite">Satellite</button></div></div>
-              <label class="switch"><span><b>Show community reports</b><small>Diamonds on the planner and report maps</small></span><input type="checkbox" id="set-reports" checked></label>
+              <label class="switch"><span><b>Show community reports</b><small>Markers on the planner and report maps</small></span><input type="checkbox" id="set-reports" checked></label>
               <label class="switch"><span><b>Offline preview</b><small>Hide map tiles to check how routes read without a connection</small></span><input type="checkbox" id="set-offline"></label>
             </div>
           </div>
@@ -317,6 +324,13 @@
               <h3>Appearance</h3>
               <div class="setting-row"><span><b>Theme</b></span>
                 <div class="seg" id="set-theme" role="group" aria-label="Theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+            </div>
+          </div>
+          <div class="card" id="install-card">
+            <div class="settings-group">
+              <h3>Install on your phone</h3>
+              <p class="hint" id="install-hint">Add Route Resilience to your home screen to open it full-screen like an app. Recently viewed maps stay available with a weak connection.</p>
+              <div class="ep-actions"><button class="btn primary sm" type="button" id="install-btn" hidden><svg class="i i-sm" aria-hidden="true"><use href="#i-download"/></svg>Install app</button></div>
             </div>
           </div>
           <div class="card">
@@ -407,6 +421,13 @@
       </section>
     </div>
   </div>
+  <nav class="tabbar" aria-label="Main sections">
+    <a class="tab-item" href="#plan" data-view="plan"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><span>Route</span></a>
+    <a class="tab-item" href="#report" data-view="report"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span>Report</span></a>
+    <a class="tab-item" href="#roads" data-view="roads"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span>Roads</span></a>
+    <a class="tab-item" href="#cases" data-view="cases"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span>Cases</span></a>
+    <button class="tab-item" type="button" id="tab-more" aria-label="More: settings and profile"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span>More</span></button>
+  </nav>
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>

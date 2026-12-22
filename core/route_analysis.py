@@ -7,7 +7,6 @@ For a route (list of [lat, lon]) it reports:
 Imagery evidence is an observation of pixels, never proof that a stretch is open or closed.
 """
 import math
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -20,13 +19,6 @@ NEAR_M = 14  # route within this distance of a road segment counts as using it
 def _xy(lat0):
     k = math.cos(math.radians(lat0))
     return lambda lat, lon: (lon * 111320 * k, lat * 110574)
-
-
-def _seg_dist(p, a, b):
-    ax, ay = a; bx, by = b; px, py = p
-    dx, dy = bx - ax, by - ay
-    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - ax - t * dx, py - ay - t * dy)
 
 
 def _densify(path_xy, step=8.0):

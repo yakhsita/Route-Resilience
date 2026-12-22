@@ -15,9 +15,7 @@ from shapely.geometry import Point, LineString
 from shapely.ops import transform
 from pyproj import Transformer
 
-import networkx as nx
 import osmnx as ox
-from core.road_evidence import satellite_evidence
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -164,31 +162,6 @@ def route_geojson(graph, route):
     }
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
-@app.get("/network/summary")
-def network_summary():
-    graph = get_graph()
-
-    return {
-        "study_area": "Koramangala, Bengaluru",
-        "nodes": graph.number_of_nodes(),
-        "directed_edges": graph.number_of_edges(),
-        "graph_type": type(graph).__name__,
-    }
-
-
-CRITICALITY_REPORT = (
-    Path(__file__).resolve().parents[2]
-    / "data"
-    / "processed"
-    / "koramangala_criticality.json"
-)
-
-
 def _bearing_label(geometry):
     """Compass direction of travel from the first to the last vertex."""
     (lon1, lat1), (lon2, lat2) = geometry[0], geometry[-1]
@@ -206,103 +179,6 @@ def _road_label(edge):
     if isinstance(name, list):
         name = " / ".join(dict.fromkeys(name))
     return name or "Unnamed road"
-
-
-@lru_cache(maxsize=1)
-def critical_roads_data():
-    """Rank road corridors by hypothetical closure impact.
-
-    Uses the precomputed 100-journey report when present; otherwise samples
-    journeys live. Directed edges that form a chain with identical impact are
-    merged into one corridor, since closing any one of them has the same effect.
-    """
-    from src.graph.real_criticality import rank_critical_roads, sample_od_pairs
-    import json
-
-    graph = get_graph()
-    results = None
-    if CRITICALITY_REPORT.exists():
-        try:
-            results = json.loads(CRITICALITY_REPORT.read_text(encoding="utf-8"))["results"]
-            results = [r for r in results if graph.has_edge(*r["edge"])]
-        except (OSError, ValueError, KeyError, TypeError):
-            results = None
-    if not results:
-        journeys = sample_od_pairs(graph, count=10, seed=42)
-        results = rank_critical_roads(graph, journeys, max_candidates=10)
-    journeys_evaluated = max((r["journeys_evaluated"] for r in results), default=0)
-
-    corridors = []
-    for result in results:
-        u, v, key = result["edge"]
-        edge = graph[u][v][key]
-        label = _road_label(edge)
-        signature = (label, result["lost_journeys"], result["total_extra_metres"])
-        geometry = edge_geometry(graph, u, v, key)
-        match = next((c for c in corridors if c["_sig"] == signature), None)
-        if match is None:
-            match = {"_sig": signature, "_nodes": set(), "road_name": label,
-                     "highway": edge.get("highway") if not isinstance(edge.get("highway"), list) else edge["highway"][0],
-                     "segments": [], "length_m": 0.0, "impact": result}
-            corridors.append(match)
-        match["_nodes"].update((u, v))
-        match["length_m"] += float(edge.get("length") or 0)
-        match["segments"].append({"u": u, "v": v, "key": key, "geometry": geometry})
-
-    roads = []
-    for rank, corridor in enumerate(corridors[:12], 1):
-        first = corridor["segments"][0]
-        all_points = [p for s in corridor["segments"] for p in s["geometry"]]
-        middle = all_points[len(all_points) // 2]
-        roads.append({
-            "rank": rank,
-            "segment_id": f"osm:{first['u']}:{first['v']}:{first['key']}",
-            "road_name": corridor["road_name"],
-            "highway": corridor["highway"],
-            "direction": _bearing_label([corridor["segments"][0]["geometry"][0], corridor["segments"][-1]["geometry"][-1]]),
-            "length_m": round(corridor["length_m"], 1),
-            "midpoint": {"lat": middle[1], "lon": middle[0]},
-            "geometry": first["geometry"],
-            "segments": corridor["segments"],
-            "edges": [{"u": s["u"], "v": s["v"], "key": s["key"]} for s in corridor["segments"]],
-            "impact": corridor["impact"],
-        })
-    return {
-        "method": f"Hypothetical directed-edge closures evaluated on {journeys_evaluated} reproducibly sampled journeys.",
-        "sampled_journeys": journeys_evaluated,
-        "roads": roads,
-    }
-
-
-@app.get("/network/critical-roads")
-def network_critical_roads():
-    return critical_roads_data()
-
-
-@app.get("/network/roads")
-def network_roads():
-    """Return road geometry for the interactive map."""
-    graph = get_graph()
-    features = []
-
-    for u, v, key in graph.edges(keys=True):
-        features.append({
-            "type": "Feature",
-            "geometry": {
-                "type": "LineString",
-                "coordinates": edge_geometry(
-                    graph, u, v, key
-                ),
-            },
-            "properties": {
-                "segment_id": f"osm:{u}:{v}:{key}",
-            },
-        })
-
-    return {
-        "type": "FeatureCollection",
-        "features": features,
-    }
 
 
 @app.post("/route")
@@ -484,7 +360,6 @@ def nearest_road(request: RoadSelectionRequest):
             best_distance, 2
         ),
         "geometry": geometry,
-        "satellite_evidence": satellite_evidence(geometry, set(map(str, way_ids))),
         "direction": _bearing_label(geometry),
         "highway": edge_data.get("highway") if not isinstance(edge_data.get("highway"), list) else edge_data["highway"][0],
         "oneway": bool(edge_data.get("oneway")) and edge_data.get("oneway") not in ("False", "false"),

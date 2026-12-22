@@ -11,8 +11,6 @@ from core.hazard_detour import find_hazard_detour, _clear_of, _hazard_polygons, 
 from core.route_scoring import score_route_alternatives, choose_route_pair, _point_to_segment_meters
 from core.synthetic_routing import zone_profiles, build_demo_zones, risk_field_definition
 from core.risk_alternatives import find_risk_alternatives, unique_routes
-from core.environment import EnvironmentField
-from core.road_evidence import satellite_evidence
 from core.tomtom_traffic import RouteTraffic, TomTomTraffic
 from hazards import hazard_service
 
@@ -102,9 +100,8 @@ def mark_departure_turn(route, heading, origin):
 
 
 class JourneyService:
-    def __init__(self, database_path=None, environment_provider=None):
+    def __init__(self, database_path=None):
         self.database_path = database_path
-        self.environment_provider = environment_provider
         self.traffic_provider = TomTomTraffic()
         self.cache = {}
         self.detours = {}
@@ -149,10 +146,6 @@ class JourneyService:
         profiles = _profiles(DATA_PATH.read_text(encoding="utf-8-sig"))
         zones = build_demo_zones(profiles, routes)
         layers = {"synthetic_zones": zones}
-        environment = self.environment_provider.get(routes) if self.environment_provider else {"status":"disabled"}
-        if environment["status"] == "available":
-            layers["environment"] = EnvironmentField(environment)
-            environment = layers["environment"].metadata()
         # Explore hotspot bypasses even when the default router returns one path.
         # Keep the field anchored to the original query while ranking every path.
         if beta>0:
@@ -310,18 +303,16 @@ class JourneyService:
                     "source":route.get("source","public_router"),"offline_reason":route.get("offline_reason"),
                     "connector_m":route.get("connector_m"),
                     "risk_factors":route["risk_factors"], "risk_source":route["risk_source"],
-                    "environment":route.get("environment"),
                     "path":[[lat,lon] for lon,lat in points],"segment_risk":segments,"risk_paths":risk_paths,
                     "detour":route.get("detour"),"steps":steps,
                     "traffic_incident_ids":assess(route).matches if incidents else [],
                     "traffic_closure":bool(incidents and assess(route).closures),
-                    "traffic_cost_m":assess(route).cost_m if incidents else 0,
-                    "satellite_evidence":satellite_evidence(points)}
+                    "traffic_cost_m":assess(route).cost_m if incidents else 0}
         shortest_result, preferred_result = package(shortest), package(preferred)
         visible_ids = set(shortest_result["traffic_incident_ids"] + preferred_result["traffic_incident_ids"])
         traffic = {**traffic, "incidents":[incident for incident in incidents if incident["id"] in visible_ids],
                    "route_changed":traffic_changed, "closure_on_recommended_route":traffic_blocked}
-        return {"live":True,"shortest":shortest_result,"lower_risk":preferred_result,"environment":environment,"traffic":traffic,
+        return {"live":True,"shortest":shortest_result,"lower_risk":preferred_result,"traffic":traffic,
                 "start":{"lat":start[0],"lon":start[1]},"end":{"lat":end[0],"lon":end[1]},
                 "synthetic_zones":zones,"risk_field":risk_field_definition(),"hazard_blocked":blocked,"candidate_count":len(routes),"origin_mode":"current" if active and force else "planned",
                 "avoided_report_ids":[r["id"] for r in hazards if r.get("id")] }

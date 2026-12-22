@@ -3,7 +3,6 @@
 Fits only training rows. Neither test outcomes nor true_mean enter training.
 Area IDs have no geographic meaning and must not be used as street evidence.
 """
-import json
 import math
 from pathlib import Path
 
@@ -11,12 +10,6 @@ import numpy as np
 
 FEATURES = ("intercept", "log1p_past_incidents", "lighting_score", "hazard_reports", "isolation_score")
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "synthetic_area_monthly_overdispersed.json"
-
-
-def load_dataset(path=DATA_PATH):
-    payload = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-    validate_dataset(payload)
-    return payload
 
 
 def validate_dataset(payload):

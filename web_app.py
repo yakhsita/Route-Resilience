@@ -3,7 +3,7 @@ import argparse
 import json
 import re
 from http.cookies import SimpleCookie
-from functools import lru_cache, partial
+from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -27,9 +27,6 @@ from src.api.main import (
     RouteRequest,
     calculate_route,
     nearest_road,
-    network_roads,
-    network_critical_roads,
-    network_summary,
 )
 
 WEB_ROOT = Path(__file__).resolve().parent / "ui" / "web"
@@ -39,17 +36,6 @@ SHARE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,40}")
 AREA_ID = re.compile(r"m?\d{1,3}\.\d{4}_m?\d{1,3}\.\d{4}_\d{3,4}(_r\d{1,6}-\d{1,6})?")
 AREA_FILES = {"before.jpg": "image/jpeg", "after.jpg": "image/jpeg", "mask_before.png": "image/png",
               "mask_after.png": "image/png", "change.png": "image/png", "mask_before_raw.png": "image/png"}
-
-
-@lru_cache(maxsize=1)
-def road_graph_geometry():
-    """Koramangala graph extent and centrelines (lon, lat) for ML alignment checks."""
-    from src.api.main import edge_geometry, get_graph
-    graph = get_graph()
-    lats = [d["y"] for _, d in graph.nodes(data=True)]
-    lons = [d["x"] for _, d in graph.nodes(data=True)]
-    lines = tuple(tuple((round(x, 7), round(y, 7)) for x, y in edge_geometry(graph, u, v, k)) for u, v, k in graph.edges(keys=True))
-    return (min(lons), min(lats), max(lons), max(lats)), lines
 
 
 def model_card():
@@ -80,16 +66,9 @@ def live_incidents(service, body):
     return {"traffic": traffic, "reports": reports}
 
 
-def ml_status():
-    from ml import artifacts
-    try:
-        bounds, lines = road_graph_geometry()
-    except Exception:
-        bounds, lines = None, None
-    return artifacts.status(bounds, lines)
-
-
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".webmanifest": "application/manifest+json", ".js": "text/javascript"}
+
     def __init__(self, *args, service, accounts=None, **kwargs):
         self.service = service
         self.accounts = accounts if accounts is not None else Accounts(service.database_path)
@@ -117,7 +96,8 @@ class Handler(SimpleHTTPRequestHandler):
             return ""
 
     def session_cookie(self, token, clear=False):
-        return "sn_session={}; HttpOnly; SameSite=Strict; Path=/; Max-Age={}".format(token, 0 if clear else SESSION_SECONDS)
+        secure = "; Secure" if type(self.connection).__name__ == "SSLSocket" else ""
+        return "sn_session={}; HttpOnly; SameSite=Strict; Path=/; Max-Age={}{}".format(token, 0 if clear else SESSION_SECONDS, secure)
 
     def do_GET(self):
         path=urlsplit(self.path).path
@@ -127,26 +107,6 @@ class Handler(SimpleHTTPRequestHandler):
             return self.respond(200, {"ok": True, "profile": self.accounts.current(self.session_token())})
         if path == "/api/hazards":
             return self.respond(200,{"hazards":self.service.reports()})
-        if path == "/api/simulation/network":
-            return self.respond(200, {
-                "roads": network_roads(),
-                "summary": network_summary(),
-            })
-        if path == "/api/simulation/critical-roads":
-            return self.respond(200, network_critical_roads())
-        if path == "/api/ml/status":
-            return self.respond(200, ml_status())
-        if path in ("/api/ml/layer/mask.png", "/api/ml/layer/image.png"):
-            from ml import artifacts
-            try:
-                raw = artifacts.display_png("mask" if "mask" in path else "image")
-            except FileNotFoundError as error:
-                return self.respond(404, {"error": str(error)})
-            self.send_response(200)
-            self.send_header("Content-Type", "image/png")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            return self.wfile.write(raw)
         if path == "/api/settings/tomtom":
             return self.respond(200, tomtom_traffic.key_status())
         if path.startswith("/api/share/"):
@@ -187,7 +147,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         origin=self.headers.get("Origin")
-        if origin and origin != "http://"+self.headers.get("Host", ""):
+        if origin and origin not in ("http://"+self.headers.get("Host", ""), "https://"+self.headers.get("Host", "")):
             return self.respond(403,{"error":"Cross-origin requests are not allowed."})
         try:
             length=int(self.headers.get("Content-Length",0))
@@ -279,11 +239,22 @@ def main():
     parser.add_argument("--port",type=int,default=8502)
     parser.add_argument("--host",default="127.0.0.1",help="0.0.0.0 lets phones on the same Wi-Fi open shared live-location links")
     parser.add_argument("--database",default=None)
+    parser.add_argument("--cert",help="TLS certificate (PEM) for https; phones need https for location and installing")
+    parser.add_argument("--key",help="TLS private key (PEM) for --cert")
     args=parser.parse_args()
     database.initialize_database(args.database)
     tomtom_traffic.load_saved_key()
     server=ThreadingHTTPServer((args.host,args.port),partial(Handler,service=JourneyService(args.database),accounts=Accounts(args.database)))
-    print("Route Resilience web app: http://{}:{}".format("127.0.0.1" if args.host in ("0.0.0.0", "") else args.host, args.port),flush=True)
+    scheme = "http"
+    if args.cert:
+        import ssl
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(args.cert, args.key)
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        scheme = "https"
+    print("Route Resilience web app: {}://{}:{}".format(scheme, "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host, args.port),flush=True)
+    if args.host in ("0.0.0.0", ""):
+        print("On your phone (same Wi-Fi): {}://<this computer's IP address>:{}".format(scheme, args.port), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

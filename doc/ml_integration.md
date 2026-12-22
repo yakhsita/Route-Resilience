@@ -149,7 +149,6 @@ A predicted road pixel or a change flag is never treated as evidence that a road
 | `POST /api/route/analysis` `{path: [[lat, lon], …]}` | route analysis from a covering area |
 | `POST /api/live/incidents` `{bbox: [s, w, n, e]}` | TomTom incidents + open reports |
 | `GET /api/ml/model` | checkpoint, training record and measured metrics |
-| `GET /api/ml/status`, `/api/ml/layer/{mask,image}.png` | configured single image/mask (previous integration, still available) |
 
 ## Limitations
 
@@ -167,4 +166,4 @@ python -m pytest
 
 - `tests/test_city_roads.py`: graph building and clipping, resilience analysis, metrics, label drawing, co-registration and change classification, and route analysis on a saved area. All synthetic; no network needed.
 - `tests/test_ml_inference.py`: tiling, blending, checkpoint loading and the prediction CLI. Skipped if PyTorch is missing.
-- `tests/test_ml_artifacts.py`: configuration, metadata and the single-mask layer.
+- `tests/test_ml_config_georef.py`: ML configuration and raster georeferencing.

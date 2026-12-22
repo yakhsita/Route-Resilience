@@ -10,7 +10,6 @@ Areas are prepared once and cached under data/ml/training/<area>/:
     label.png                OSM road label on the same grid (0/255)
 """
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -179,9 +178,3 @@ def __getattr__(name):  # torch stays optional: ml.dataset.RoadTiles imports it 
     if name == "RoadTiles":
         return _torch_dataset()
     raise AttributeError(name)
-
-
-def tile_count(bbox, zoom=17):
-    x0, y0 = imagery.tile_xy(bbox[2], bbox[1], zoom)
-    x1, y1 = imagery.tile_xy(bbox[0], bbox[3], zoom)
-    return (math.floor(x1) - math.floor(x0) + 1) * (math.floor(y1) - math.floor(y0) + 1)
