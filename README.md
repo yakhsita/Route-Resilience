@@ -99,7 +99,7 @@ Long-press the icon for shortcuts to *Plan a route* and *Report an incident*. Ce
 
 ### Route planner
 
-<img src="doc/screenshots/02-planner-analysis.png" width="49%" alt="Route analysis and live traffic"> <img src="doc/screenshots/03-vehicle-picker.png" width="49%" alt="Choosing a vehicle">
+<img src="doc/screenshots/01-planner-reroute.png" width="49%" alt="Route analysis and live traffic"> <img src="doc/screenshots/03-vehicle-picker.png" width="49%" alt="Choosing a vehicle">
 
 1. **Choose a start and destination.** Type a place (e.g. "Attiguppe metro"), use **Use my location**, or click the map. An empty box lists **recent routes and places**.
 2. **Reroutes.** The route is planned at once. If the direct route crosses a report or live incident, you see **Rerouted**, the reason, and the **Before / After** maps.
