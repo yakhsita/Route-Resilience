@@ -107,7 +107,7 @@ Long-press the icon for shortcuts to *Plan a route* and *Report an incident*. Ce
 4. **Live traffic on this route** (right): what the route **avoided** and what is **still on your route**, with a symbol per type (open **Symbols**). It refreshes every minute and re-plans when something changes.
 5. **Navigation:** **Start journey**, choose **Walk / Bicycle / Two-wheeler / Car**, then **Start navigation**. You get one map, a next-turn card, arrive-by time, time left, distance and directions (current step highlighted), with Live traffic kept beside them. Times use typical city speeds (5 / 14 / 24 / 20 km/h), not live speeds.
 
-<img src="doc/screenshots/04-navigation.png" width="49%" alt="Navigation"> <img src="doc/screenshots/09-sos.png" width="49%" alt="SOS menu">
+<img src="doc/screenshots/04-navigation.png" width="75%" alt="Navigation"> <img src="doc/screenshots/09-sos.png" width="25%" alt="SOS menu">
 
 ### Incident reports
 
@@ -140,7 +140,7 @@ Choose a case to compare the 2016 and 2026 imagery (both maps or swipe), the rer
 
 **TomTom live traffic.**
 
-<img src="doc/screenshots/10-settings.png" width="49%" alt="Settings">
+<img src="doc/screenshots/10-settings.png" width="100%" alt="Settings">
 
 - **Getting a key:** get a free key at [developer.tomtom.com](https://developer.tomtom.com/). The free tier is 2,500 requests a day; the app asks at most once a minute per area.
 - **Adding it:** in **Settings → Live traffic**, paste it and press **Check and save**. It's tested first, then kept on the server (in `config/secrets.json`, which Git ignores), and never sent to the browser. You can also set the `TOMTOM_API_KEY` environment variable instead.
@@ -148,7 +148,7 @@ Choose a case to compare the 2016 and 2026 imagery (both maps or swipe), the rer
 
 **Live location sharing.**
 
-<img src="doc/screenshots/11-profile-guardians.png" width="49%" alt="Guardians">
+<img src="doc/screenshots/11-profile-guardians.png" width="100%" alt="Guardians">
 
 1. **Profile:** sign in and add guardians with phone numbers; tick **Share** for each.
 2. **Settings:** turn on **Share my live location when I start navigation**. If you're not signed in, it sends you to Profile.
