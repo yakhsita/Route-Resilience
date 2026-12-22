@@ -1,317 +1,197 @@
 # Route Resilience
 
-**Safer, disruption-aware routes for Bengaluru, and a road-network analyser for planners.**
+**Disruption-aware routes for Bengaluru, and a road-network analyser for planners. Works on computers and phones.**
 
-Route Resilience is a web app for computers and phones. You can install it on a phone's home screen. It plans walking, cycling, two-wheeler and car routes that steer around road closures, accidents, floods and roadworks. It uses community reports and, when connected, TomTom live traffic. For road planners it analyses any neighbourhood's street network and finds the links that trips depend on. A U-Net model trained on dated satellite imagery shows how the roads changed between two dates.
+- **Routes:** walking, cycling, two-wheeler and car routes that avoid road closures, accidents, floods and roadworks.
+- **Live data:** community reports, plus TomTom live traffic when you connect a key.
+- **For planners:** any neighbourhood's street network is analysed for the links trips depend on, and a U-Net trained on dated satellite imagery shows how the roads changed.
 
-![Route planner with a reroute](doc/screenshots/01-planner-reroute.png)
+<img src="doc/screenshots/01-planner-reroute.png" width="100%" alt="Route planner with a reroute">
 
-> **Scope and honesty.** Live data comes from real providers (TomTom, community reports) and is only as complete as they are. An empty feed does not mean every road is open. Predicted road pixels from satellite imagery are observations, never proof that a road is passable or closed. This is a student prototype, not an emergency-dispatch system.
+> **Scope.** Live data is only as complete as its providers; an empty feed does not mean every road is open. Satellite road predictions are observations, never proof that a road is passable or closed. This is a student prototype, not an emergency-dispatch system.
 
-For how the code is organised, see **[docs.md](docs.md)**. The ML pipeline is described in [doc/ml_integration.md](doc/ml_integration.md), the Bengaluru case studies in [case_study.md](case_study.md), and the original six-week plan in [doc/project_plan.md](doc/project_plan.md).
-
----
-
-## Contents
-
-1. [What you can do](#1-what-you-can-do)
-2. [Set up on a new computer (VS Code)](#2-set-up-on-a-new-computer-vs-code)
-3. [Run the app](#3-run-the-app)
-4. [Use it on your phone](#4-use-it-on-your-phone)
-5. [How to use each screen](#5-how-to-use-each-screen)
-6. [Optional: live traffic, location sharing, U-Net training](#6-optional-live-traffic-location-sharing-u-net-training)
-7. [Run the tests](#7-run-the-tests)
-8. [Troubleshooting](#8-troubleshooting)
-9. [Data sources and licences](#9-data-sources-and-licences)
+How the code works: **[docs.md](docs.md)** · ML pipeline: [doc/ml_integration.md](doc/ml_integration.md) · Case studies: [case_study.md](case_study.md) · Original plan: [doc/project_plan.md](doc/project_plan.md)
 
 ---
 
-## 1. What you can do
+## 1. Features
 
 | Screen | What it does |
 |---|---|
-| **Route planner** | Search a start and destination. Get a route that avoids open incident reports and live TomTom incidents, compared with the original route on side-by-side before/after maps. Includes Route analysis (critical roads, U-Net imagery checks), Live traffic on the route, recent places and routes, and turn-by-turn navigation for walk, bicycle, two-wheeler or car. |
-| **Incident reports** | Report an accident, flooding, construction or another issue at a point on the map. Every planned route avoids open reports straight away. |
-| **City roads analyser** | Pick any area. The app downloads its OpenStreetMap roads, measures network resilience (critical roads, closure tests, single points of failure), and compares the newest and oldest clear satellite images with the trained U-Net. |
-| **Case studies** | Three real Bengaluru disruptions (the Ejipura flyover works), each with before/after imagery, the rerouted trip and U-Net road extraction. |
-| **Settings** | Map style, theme, live location sharing, and the TomTom live-traffic key. |
-| **Profile** | Sign in, add guardians and loved ones (for SOS calls and location sharing). |
-| **SOS** (top right) | One tap to call 112, ambulance, police, fire, women's helpline, disaster lines or your own contacts. |
-| **On a phone** | The same app with a bottom tab bar (Route, Report, Roads, Cases, More), pinch-to-zoom maps, and install to the home screen. Recently viewed maps keep working with a weak connection. |
+| **Route planner** | Plans a route that avoids open reports and live incidents. Before/after maps when it reroutes. **Route analysis** (original vs alternative, critical roads, U-Net checks) and **Live traffic on this route** side by side. Recent places and routes. Turn-by-turn navigation for walk, bicycle, two-wheeler or car. |
+| **Incident reports** | Report an accident, flooding, construction or other issue on the map; routes avoid it at once. |
+| **City roads analyser** | Any area: OpenStreetMap roads, network resilience (critical roads, closure tests, single points of failure), and U-Net road extraction on the newest and oldest clear satellite images. |
+| **Case studies** | Three Bengaluru disruptions (Ejipura flyover works) with dated imagery, reroutes and U-Net results. |
+| **Settings / Profile** | Map style, light/dark theme, install on phone, live location sharing, TomTom key; sign in and add guardians. |
+| **SOS** | One tap to call 112, ambulance, police, fire, women's helpline, disaster lines or your own contacts. |
+| **Phone** | The same web app, installable on the home screen, with a bottom tab bar and pinch-zoom maps (see 4). |
 
 ---
 
-## 2. Set up on a new computer (VS Code)
+## 2. Set up (VS Code, any computer)
 
-### 2.1 Install the tools
-
-| Tool | Version | Notes |
-|---|---|---|
-| [Python](https://www.python.org/downloads/) | 3.12 or newer (developed on 3.15) | On Windows, tick **"Add python.exe to PATH"** in the installer. |
-| [Git](https://git-scm.com/downloads) | any recent | |
-| [VS Code](https://code.visualstudio.com/) | any recent | Install the **Python** extension (ms-python.python). |
-| A modern browser | Chrome, Edge or Firefox | |
-
-### 2.2 Get the code
-
-In VS Code: **View → Command Palette → "Git: Clone"**, paste the repository URL, and open the folder. Or use a terminal:
+You need [Python](https://www.python.org/downloads/) 3.12+ (tick **Add to PATH** on Windows), [Git](https://git-scm.com/downloads), [VS Code](https://code.visualstudio.com/) with the **Python** extension, and Chrome, Edge or Firefox.
 
 ```bash
 git clone https://github.com/yakhsita/Route-Resilience.git
 cd Route-Resilience
-code .
-```
-
-### 2.3 Create the virtual environment
-
-Open the VS Code terminal (**Terminal → New Terminal**) in the project folder.
-
-**Windows (PowerShell)**
-
-```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-python -m pip install --upgrade pip
+.\.venv\Scripts\Activate.ps1          # Windows (if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned)
+source .venv/bin/activate             # macOS / Linux
 pip install -r requirements.txt
 ```
 
-**macOS / Linux**
+In VS Code, select the interpreter: **Command Palette → Python: Select Interpreter → .venv**.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-Then pick the interpreter in VS Code: **Command Palette → "Python: Select Interpreter" → `.venv`**. New terminals will then activate it automatically.
-
-### 2.4 Optional: the U-Net model (CPU only, no GPU needed)
-
-Only needed for the satellite parts (road masks, change detection). Everything else works without it.
+**Optional: U-Net (CPU, no GPU).** This is only needed for the satellite parts.
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements-ml.txt
-python -m ml.train        # about 20 minutes on a laptop CPU; downloads imagery and OSM data first
+python -m ml.train                    # about 20 minutes; writes data/ml/checkpoints/unet.pt
 ```
 
-The trained model is saved to `data/ml/checkpoints/unet.pt`. It is **not** in Git (7 MB), so each computer either trains it or copies the file from a teammate into that folder.
+The 7 MB model is not in Git, so train it on each computer or copy the file into that folder.
 
 ---
 
-## 3. Run the app
+## 3. Run
 
 ```bash
-python web_app.py
+python web_app.py                     # then open http://127.0.0.1:8502   (Ctrl + C to stop)
 ```
 
-Open **http://127.0.0.1:8502** in your browser. Stop the server with **Ctrl + C**.
+| Option | Use |
+|---|---|
+| `--port 8600` | Another port if 8502 is busy. |
+| `--host 0.0.0.0` | Let other devices on your Wi-Fi open it. This exposes the app to that network, so use it only on networks you trust. |
+| `--cert cert.pem --key key.pem` | Serve over **https**. Phones need it for location, navigation and installing. |
+| `--database demo.sqlite3` | A separate database for reports and accounts. |
 
-| Option | Example | Use |
-|---|---|---|
-| `--port` | `python web_app.py --port 8600` | Use another port if 8502 is busy. |
-| `--host` | `python web_app.py --host 0.0.0.0` | Let phones on the same Wi-Fi open the app and shared live-location links (use your computer's IP address, for example `http://192.168.1.20:8502`). This exposes the app to your local network, so only do it on networks you trust. |
-| `--database` | `python web_app.py --database demo.sqlite3` | Use a separate database for reports and accounts. |
-| `--cert`, `--key` | `python web_app.py --host 0.0.0.0 --cert cert.pem --key key.pem` | Serve over **https**. Phones only allow location, navigation and installing the app on https pages (see 4.2). |
+**Debugging with F5:** add a `.vscode/launch.json` configuration with `"type": "debugpy"` and `"program": "${workspaceFolder}/web_app.py"`.
 
-**Run from VS Code with F5.** Create `.vscode/launch.json`:
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    { "name": "Route Resilience web app", "type": "debugpy", "request": "launch",
-      "program": "${workspaceFolder}/web_app.py", "args": ["--port", "8502"], "console": "integratedTerminal" }
-  ]
-}
-```
-
-The first run needs internet for map tiles, routing, address search, OpenStreetMap downloads and imagery. Searches and areas you've used before are cached. If the routing service can't be reached, the planner falls back to a built-in Bengaluru main-road network and says so.
+**Internet:** the first use of a place needs internet (tiles, routing, search, OSM, imagery); results are cached. If the routing service is unreachable, the planner uses a built-in Bengaluru main-road network and says so.
 
 ---
 
-## 4. Use it on your phone
+## 4. On a phone
 
-![Phone: route with live traffic](doc/screenshots/13-phone-route.png) ![Phone: navigation](doc/screenshots/14-phone-navigation.png) ![Phone: reporting an incident](doc/screenshots/15-phone-report.png)
+The app works in a phone browser and can be installed to the home screen. It opens full-screen, with a bottom tab bar (Route, Report, Roads, Cases, More), pinch-to-zoom maps, and before/after maps stacked vertically. The app shell and up to about 600 recently viewed map tiles are kept on the phone; routes, reports and live traffic always need a connection.
 
-On a phone the layout changes:
+**Opening it.** The phone has to reach the computer running the server, and **location and installing need https**:
 
-- **Tab bar:** a bottom tab bar (Route · Report · Roads · Cases · More). **More** opens Settings and Profile.
-- **Layout:** in the planner the maps sit between the search boxes and the route details; on the other screens the map comes first.
-- **Maps:** they support **pinch to zoom** and drag; double-tap also zooms.
-- **Installing:** add the app to the home screen to open it full-screen like an app. The app shell and recently viewed map tiles are kept on the phone (up to about 600 tiles). Routes, reports and live traffic always need a connection.
+| Way | How |
+|---|---|
+| Quick look, same Wi-Fi (no location, no install) | Start with `python web_app.py --host 0.0.0.0` and open `http://<computer IP>:8502`. Find the IP with `ipconfig` on Windows. Allow Python on private networks if Windows asks. |
+| https, same Wi-Fi | Install [mkcert](https://github.com/FiloSottile/mkcert), then run:<br>`mkcert -install`<br>`mkcert -cert-file cert.pem -key-file key.pem <IP> localhost`<br>`python web_app.py --host 0.0.0.0 --cert cert.pem --key key.pem`<br>Install mkcert's `rootCA.pem` (find it with `mkcert -CAROOT`) on the phone as a trusted CA certificate, then open `https://<IP>:8502`. |
+| https, public link | Run `cloudflared tunnel --url http://localhost:8502` and open the printed `https://…trycloudflare.com` address. Anyone with the link can open the app, so stop the tunnel when you're done. |
 
-### 4.1 Open it on the phone
+**Installing.**
 
-The phone has to reach the computer running `web_app.py`.
+- **Android:** Settings → **Install app**, or Chrome menu → **Install app**.
+- **iPhone:** Safari → **Share** → **Add to Home Screen**.
 
-| Way | How | Location and install |
-|---|---|---|
-| **Same Wi-Fi, quick look** | `python web_app.py --host 0.0.0.0`, then open `http://<computer's IP>:8502` on the phone. Find the IP with `ipconfig` on Windows (IPv4 Address) or `ipconfig getifaddr en0` on macOS. | No: phones block location and installing on plain http. |
-| **Same Wi-Fi with https** (recommended for demos) | See 4.2. | Yes |
-| **Public https link** | Run a tunnel, for example [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/): `cloudflared tunnel --url http://localhost:8502`. Open the `https://….trycloudflare.com` address it prints. | Yes. Anyone with the link can open the app, so stop the tunnel (Ctrl + C) when you're done. |
-
-If Windows asks whether to allow Python on the network, allow it for **private networks**.
-
-### 4.2 https on your Wi-Fi with mkcert
-
-1. Install [mkcert](https://github.com/FiloSottile/mkcert) (`winget install FiloSottile.mkcert`, `choco install mkcert`, or `brew install mkcert`), then create a certificate for your computer's IP:
-   ```bash
-   mkcert -install
-   mkcert -cert-file cert.pem -key-file key.pem 192.168.1.20 localhost 127.0.0.1
-   ```
-2. Start the server with it:
-   ```bash
-   python web_app.py --host 0.0.0.0 --cert cert.pem --key key.pem
-   ```
-3. Make the phone trust the certificate once. Run `mkcert -CAROOT` to find `rootCA.pem`, copy it to the phone, then:
-   - **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
-   - **iPhone:** open the file to install the profile, then Settings → General → About → Certificate Trust Settings → turn it on.
-4. Open `https://192.168.1.20:8502` on the phone.
-
-Keep `cert.pem`, `key.pem` and `rootCA.pem` private and out of Git (`*.pem` is ignored).
-
-### 4.3 Install it on the home screen
-
-- **Android (Chrome):** Settings → **Install on your phone** → **Install app**, or Chrome menu ⋮ → **Install app** / **Add to Home screen**.
-- **iPhone (Safari):** Share button → **Add to Home Screen**.
-
-The installed app opens straight into the route planner. Long-press the icon for the shortcuts **Plan a route** and **Report an incident**.
+Long-press the icon for shortcuts to *Plan a route* and *Report an incident*. Certificates (`*.pem`) are Git-ignored; keep them private.
 
 ---
 
-## 5. How to use each screen
+## 5. Using the app
 
-### 5.1 Route planner
+### Route planner
 
-![Route planner: route analysis and live traffic](doc/screenshots/02-planner-analysis.png)
+<img src="doc/screenshots/02-planner-analysis.png" width="49%" alt="Route analysis and live traffic"> <img src="doc/screenshots/03-vehicle-picker.png" width="49%" alt="Choosing a vehicle">
 
-1. Click **Starting point** and type a place (for example "Attiguppe metro"), use **Use my location**, or click the map. When the box is empty, it lists your **recent routes and places**; one click fills both boxes.
-2. Choose the **Destination** the same way. The route is planned straight away.
-3. If the direct route crosses an open report or a live incident, you'll see **Rerouted**, the **Before** (original) and **After** (new) maps side by side, and the reason.
-4. **Route analysis** (left) compares the original and alternative routes: distance, time and the difference. Below that are the critical roads the route uses and how much of it the U-Net sees on each imagery date. The first time, the area analysis runs in the background.
-5. **Live traffic on this route** (right) lists what the route **avoided** and what is **still on your route**, with a symbol for each type. Open **Symbols** for the key. It refreshes every minute and re-plans the route if something new appears.
-6. Use **View route →** to zoom to the route, and the map tools for your location, inspecting a road, reporting an issue, or avoiding every reported issue.
+1. **Choose a start and destination.** Type a place (e.g. "Attiguppe metro"), use **Use my location**, or click the map. An empty box lists **recent routes and places**.
+2. **Reroutes.** The route is planned at once. If the direct route crosses a report or live incident, you see **Rerouted**, the reason, and the **Before / After** maps.
+3. **Route analysis** (left): original vs alternative distance, time and the difference; the critical roads used; and how much of the route the U-Net sees on each imagery date. The area analysis starts automatically the first time.
+4. **Live traffic on this route** (right): what the route **avoided** and what is **still on your route**, with a symbol per type (open **Symbols**). It refreshes every minute and re-plans when something changes.
+5. **Navigation:** **Start journey**, choose **Walk / Bicycle / Two-wheeler / Car**, then **Start navigation**. You get one map, a next-turn card, arrive-by time, time left, distance and directions (current step highlighted), with Live traffic kept beside them. Times use typical city speeds (5 / 14 / 24 / 20 km/h), not live speeds.
 
-#### Navigation
+<img src="doc/screenshots/04-navigation.png" width="49%" alt="Navigation"> <img src="doc/screenshots/09-sos.png" width="49%" alt="SOS menu">
 
-![Choosing a vehicle](doc/screenshots/03-vehicle-picker.png)
-![Turn-by-turn navigation](doc/screenshots/04-navigation.png)
+### Incident reports
 
-1. Press **Start journey** and choose **Walk, Bicycle, Two-wheeler or Car**, then **Start navigation**.
-2. The route is planned for that vehicle and the recommended route is shown on one map. A card shows the **next turn**. The panel shows **arrive-by time, time left, distance** and the full **directions**, with the current step highlighted. **Live traffic on this route** stays beside them.
-3. If location sharing is on, the panel shows your guardians with **WhatsApp** and **SMS** buttons (see 6.2).
-4. Press **Stop navigation** to finish.
+<img src="doc/screenshots/05-incident-report.png" width="49%" alt="Reporting an incident">
 
-Times use typical Bengaluru city speeds (walk 5, bicycle 14, car 20, two-wheeler 24 km/h), not live traffic speeds.
+Click the map (or **Use my location**), choose **What is happening?**, add details, then **Submit report**. Reports show as *unverified* until confirmed or resolved in **Recent**, but routes avoid them straight away. Your planned start, destination and route appear on this map.
 
-### 5.2 Incident reports
+### City roads analyser
 
-![Reporting an incident](doc/screenshots/05-incident-report.png)
+<img src="doc/screenshots/06-analyser-resilience.png" width="49%" alt="Network resilience"> <img src="doc/screenshots/07-analyser-imagery.png" width="49%" alt="Satellite change">
 
-1. Click the map where the problem is (or **Use my location**). The address appears under **Location**.
-2. Choose **What is happening?** (Accident, Flooding, Construction, Something else) and add optional details.
-3. **Submit report**. It shows as *unverified* until someone marks it confirmed or resolved in the **Recent** tab, but routes avoid it straight away.
+Pick an area and a radius (600 m, 1 km or 1.5 km), then press **Analyse this area**. The steps run in order: roads, network, imagery, U-Net, change. The tabs:
 
-Your planned start, destination and route are shown on this map too.
+- **Resilience:** trips still possible after the worst closure, detour, single points of failure, road length, junction density.
+- **Critical roads:** the worst-hit trip before and after each closure; **CSV** export.
+- **Satellite change:** real capture dates, agreement with OSM, and links that became visible or stopped being visible.
+- **Model:** measured test scores and the training curve.
 
-### 5.3 City roads analyser
+Map layers: **Network**, **Imagery** (swipe or both maps, with the road mask) and **Change**.
 
-![City roads analyser: resilience](doc/screenshots/06-analyser-resilience.png)
-![City roads analyser: satellite change](doc/screenshots/07-analyser-imagery.png)
+### Case studies
 
-1. Search an area, use **My location**, or click the map. Pick a radius (600 m, 1 km or 1.5 km).
-2. Press **Analyse this area** and watch the steps: roads, then network, then imagery, then U-Net, then change.
-3. Use the tabs:
-   - **Resilience:** share of trips still possible when the worst road closes, the detour, single points of failure, road length and junction density.
-   - **Critical roads:** select one to see the worst-hit trip before and after it closes. Export as **CSV**.
-   - **Satellite change:** the real capture dates, how well the model agrees with OpenStreetMap here, and which links became visible or stopped being visible.
-   - **Model:** the measured test scores and the training curve.
-4. Switch the map between **Network**, **Imagery** (swipe or side by side, with the road mask) and **Change**.
+<img src="doc/screenshots/08-case-studies.png" width="49%" alt="Case studies">
 
-### 5.4 Case studies
-
-![Case studies](doc/screenshots/08-case-studies.png)
-
-Choose a case to see the 2016 and 2026 imagery side by side (or swipe), the reroute when the road is unusable, the timeline and sources. **Extract roads here** runs the U-Net on both dates and reports how much of the affected road is still visible. Details are in [case_study.md](case_study.md).
-
-### 5.5 SOS menu
-
-![SOS menu](doc/screenshots/09-sos.png)
-
-Press **SOS** (top right) to call 112 or a specific service in one tap. Contacts you add in Profile appear at the bottom.
+Choose a case to compare the 2016 and 2026 imagery (both maps or swipe), the reroute, the timeline and the sources. **Extract roads here** measures how much of the affected road the U-Net still sees. Details: [case_study.md](case_study.md).
 
 ---
 
-## 6. Optional: live traffic, location sharing, U-Net training
+## 6. Optional services
 
-### 6.1 TomTom live traffic
+**TomTom live traffic.**
 
-![Settings](doc/screenshots/10-settings.png)
+<img src="doc/screenshots/10-settings.png" width="49%" alt="Settings">
 
-1. Create a free account at [developer.tomtom.com](https://developer.tomtom.com/), create an app and copy its **API key**. The free tier allows 2,500 requests a day; the app asks at most once a minute per area.
-2. In the app: **Settings → Live traffic (TomTom)**. Paste the key and press **Check and save**. The key is tested first. With **Remember** ticked it is saved in `config/secrets.json`, which Git ignores. The key never reaches the browser.
-3. The planner's **Live traffic** section then lists closures, accidents, flooding, roadworks and congestion, and routes avoid them according to severity.
+- **Getting a key:** get a free key at [developer.tomtom.com](https://developer.tomtom.com/). The free tier is 2,500 requests a day; the app asks at most once a minute per area.
+- **Adding it:** in **Settings → Live traffic**, paste it and press **Check and save**. It's tested first, then kept on the server (in `config/secrets.json`, which Git ignores), and never sent to the browser. You can also set the `TOMTOM_API_KEY` environment variable instead.
+- **Without a key:** the planner shows community reports only.
 
-Without a key, the section is titled **Reported issues** and shows community reports only. You can also set the key as an environment variable before starting the app:
+**Live location sharing.**
 
-```powershell
-$env:TOMTOM_API_KEY = "your-key"; python web_app.py
-```
+<img src="doc/screenshots/11-profile-guardians.png" width="49%" alt="Guardians"> <img src="doc/screenshots/12-guardian-view.png" width="20%" alt="Guardian view">
 
-### 6.2 Live location sharing with guardians
+1. **Profile:** sign in and add guardians with phone numbers; tick **Share** for each.
+2. **Settings:** turn on **Share my live location when I start navigation**. If you're not signed in, it sends you to Profile.
+3. **During navigation:** each guardian gets a **WhatsApp** or **SMS** button. The message holds your destination, ETA, a private live link (updated every 15 s, ending when you stop or after 3 h) and a Google Maps pin.
 
-![Guardians in profile](doc/screenshots/11-profile-guardians.png)
-![What a guardian sees](doc/screenshots/12-guardian-view.png)
+The app can't send messages by itself. The live link needs a reachable server (Wi-Fi, tunnel or deployment); the Maps pin always works.
 
-1. **Profile**: sign in (or create an account) and add **guardians and loved ones** with a phone number. Tick **Share** for those who should get your location.
-2. **Settings → Live location sharing**: turn on **Share my live location when I start navigation**. If you're not signed in, the card sends you to Profile first.
-3. When you start navigation, the app creates a private live link and shows each guardian with **WhatsApp** and **SMS** buttons. The message contains your destination, expected arrival time, the live link and a Google Maps pin.
-4. The guardian's page shows your position, updated every 15 seconds while you move. Sharing stops when you stop navigating (or after 3 hours without updates).
-
-The app cannot send messages by itself, so you tap **WhatsApp** or **SMS** for each person. The live link only opens on devices that can reach your server: on the same Wi-Fi (`--host 0.0.0.0`), through a tunnel, or on a deployed server (see section 4). The Google Maps pin in the message always works.
-
-### 6.3 Training and evaluating the U-Net
-
-See [doc/ml_integration.md](doc/ml_integration.md) for the data, the split, the measured results and all commands, for example `python -m ml.train`, `python -m ml.evaluate --checkpoint data/ml/checkpoints/unet.pt` and `python -m ml.imagery releases --lat 12.9352 --lon 77.6245`.
+**U-Net training and evaluation:** see [doc/ml_integration.md](doc/ml_integration.md) (`python -m ml.train`, `python -m ml.evaluate`, `python -m ml.imagery`).
 
 ---
 
-## 7. Run the tests
+## 7. Tests
 
 ```bash
-python -m pytest
+python -m pytest                      # offline, synthetic data; PyTorch tests skipped without PyTorch
 ```
 
-All tests run offline with synthetic data; the PyTorch tests are skipped if PyTorch is not installed. On Windows, if pytest reports a permission error for its temp folder, run `python -m pytest -p no:cacheprovider --basetemp=.pytest_tmp`.
+On Windows, if pytest reports a temp-folder permission error, run `python -m pytest -p no:cacheprovider --basetemp=.pytest_tmp`.
 
 ---
 
 ## 8. Troubleshooting
 
-| Problem | Cause and fix |
+| Problem | Fix |
 |---|---|
-| `WinError 10013 … forbidden by its access permissions` | Windows (a firewall, antivirus web shield or VPN) blocked `python.exe` from the internet. Allow it, or run the server from a normal terminal rather than a sandboxed tool. The planner still works on the built-in main-road network. |
-| "Search unavailable" in the address box | Same cause as above. The built-in place list still works (for example "AIT", "IISc", "MG Road"). |
-| Page looks old after an update | Restart `python web_app.py` (Python changes need a restart), then reload with **Ctrl + F5**. |
-| Port 8502 already in use | `python web_app.py --port 8600`, or stop the other server. |
-| U-Net steps say "skipped" | No PyTorch or no trained model: see 2.4. |
-| On the phone, "Use my location" or **Start journey** does nothing, or there's no Install option | The page is on plain `http://` from another device. Use https (section 4.1–4.2). On the computer itself, `http://127.0.0.1` is fine. |
-| Phone can't open `http://<IP>:8502` | Start with `--host 0.0.0.0`, check both devices are on the same Wi-Fi, and allow Python through the Windows firewall for private networks. |
-| Analyser stuck on "Download OpenStreetMap roads" | Public Overpass servers are busy; the app tries several mirrors. Wait or retry. |
-| `Activate.ps1 cannot be loaded` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then reopen the terminal. |
+| `WinError 10013`, or "Search unavailable" | A firewall, antivirus or VPN is blocking `python.exe`, or it's running inside a sandboxed tool. Allow it, or run from a normal terminal. The offline place list and main-road router still work. |
+| Page looks old after an update | Restart `python web_app.py`, then press **Ctrl + F5**. |
+| Port 8502 in use | `--port 8600`. |
+| U-Net steps "skipped" | Install PyTorch and train the model (section 2). |
+| Phone: no location, no navigation, no Install | The page is on plain `http://`; use https (section 4). |
+| Phone can't open the app | Use `--host 0.0.0.0`, the same Wi-Fi, and allow Python through the firewall. |
+| Analyser stuck on the roads step | The public Overpass servers are busy (several mirrors are tried); retry. |
 
 ---
 
-## 9. Data sources and licences
+## 9. Data sources
 
-| Data | Source | Licence / terms |
+| Data | Source | Terms |
 |---|---|---|
-| Roads, places, labels | © OpenStreetMap contributors (Overpass API, Photon) | ODbL |
-| Walking/cycling/driving routes | routing.openstreetmap.de (OSRM), valhalla1.openstreetmap.de | FOSSGIS usage policy |
-| Map tiles and dated imagery | Esri World Street Map, World Imagery, World Imagery Wayback | Esri terms of use |
-| Live traffic incidents | TomTom Traffic Incidents API (your own key) | TomTom terms |
-| Case-study facts | Citizen Matters, The News Minute, Deccan Herald (links in [case_study.md](case_study.md)) | cited |
+| Roads, places, training labels | © OpenStreetMap contributors (Overpass, Photon) | ODbL |
+| Routes | routing.openstreetmap.de (OSRM), valhalla1.openstreetmap.de | FOSSGIS usage policy |
+| Map tiles, dated imagery | Esri World Street Map, World Imagery, Wayback | Esri terms |
+| Live traffic | TomTom Traffic Incidents API (your key) | TomTom terms |
+| Case-study facts | Citizen Matters, The News Minute, Deccan Herald | cited in [case_study.md](case_study.md) |
 
-Downloaded imagery, the trained model, caches and accounts stay out of Git (see `.gitignore`).
+Imagery, the trained model, caches, accounts and keys stay out of Git.

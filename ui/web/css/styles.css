@@ -1009,3 +1009,16 @@ table.mini th { color: var(--muted); font-weight: 500; }
 }
 @media (max-width: 360px) { .modes { grid-template-columns: repeat(2, 1fr); } }
 @media (display-mode: standalone) { .topbar { -webkit-user-select: none; user-select: none; } }
+/* phones: before map above, after map below */
+@media (max-width: 640px) {
+  .compare.is-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  #view-plan .stage:has(.compare.is-split) { height: max(560px, 82vh); }
+  .workspace:has(.compare.is-split) { grid-template-rows: max(560px, 82vh) auto; }
+  .compare.is-split .pane-after .pane-tag, #view-plan .compare.is-split .pane-after .pane-tag { top: 10px; }
+  .compare.is-split .pane-before .map-zoom { display: none; }
+}
+#view-plan .compare.is-split .pane-after .pane-tag { top: 56px; }
+/* arrival box and next-turn card: always dark, and the arrival box wraps in narrow columns */
+.eta, .nav-card { background: #141922; color: #fff; border: 1px solid rgba(255, 255, 255, .08); }
+.eta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.eta > div { min-width: 0; }

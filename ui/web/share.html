@@ -35,6 +35,7 @@
 (function () {
   'use strict';
   const token = location.pathname.split('/').pop();
+  if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';  // follow the viewer's phone
   SN.refreshColors();
   const map = new SN.Map(document.getElementById('share-map'), { label: 'Shared live location' });
   map.setBasemap('streets');
