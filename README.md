@@ -111,7 +111,7 @@ Long-press the icon for shortcuts to *Plan a route* and *Report an incident*. Ce
 
 ### Incident reports
 
-<img src="doc/screenshots/05-incident-report.png" width="49%" alt="Reporting an incident">
+<img src="doc/screenshots/05-incident-report.png" width="100%" alt="Reporting an incident">
 
 Click the map (or **Use my location**), choose **What is happening?**, add details, then **Submit report**. Reports show as *unverified* until confirmed or resolved in **Recent**, but routes avoid them straight away. Your planned start, destination and route appear on this map.
 
@@ -130,7 +130,7 @@ Map layers: **Network**, **Imagery** (swipe or both maps, with the road mask) an
 
 ### Case studies
 
-<img src="doc/screenshots/08-case-studies.png" width="49%" alt="Case studies">
+<img src="doc/screenshots/08-case-studies.png" width="100%" alt="Case studies">
 
 Choose a case to compare the 2016 and 2026 imagery (both maps or swipe), the reroute, the timeline and the sources. **Extract roads here** measures how much of the affected road the U-Net still sees. Details: [case_study.md](case_study.md).
 
@@ -148,7 +148,7 @@ Choose a case to compare the 2016 and 2026 imagery (both maps or swipe), the rer
 
 **Live location sharing.**
 
-<img src="doc/screenshots/11-profile-guardians.png" width="49%" alt="Guardians"> <img src="doc/screenshots/12-guardian-view.png" width="20%" alt="Guardian view">
+<img src="doc/screenshots/11-profile-guardians.png" width="49%" alt="Guardians">
 
 1. **Profile:** sign in and add guardians with phone numbers; tick **Share** for each.
 2. **Settings:** turn on **Share my live location when I start navigation**. If you're not signed in, it sends you to Profile.
