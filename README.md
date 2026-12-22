@@ -107,7 +107,7 @@ Long-press the icon for shortcuts to *Plan a route* and *Report an incident*. Ce
 4. **Live traffic on this route** (right): what the route **avoided** and what is **still on your route**, with a symbol per type (open **Symbols**). It refreshes every minute and re-plans when something changes.
 5. **Navigation:** **Start journey**, choose **Walk / Bicycle / Two-wheeler / Car**, then **Start navigation**. You get one map, a next-turn card, arrive-by time, time left, distance and directions (current step highlighted), with Live traffic kept beside them. Times use typical city speeds (5 / 14 / 24 / 20 km/h), not live speeds.
 
-<img src="doc/screenshots/04-navigation.png" width="70%" alt="Navigation"> <img src="doc/screenshots/09-sos.png" width="25%" alt="SOS menu">
+<img src="doc/screenshots/04-navigation.png" width="68%" alt="Navigation"> <img src="doc/screenshots/09-sos.png" width="30%" alt="SOS menu">
 
 ### Incident reports
 
