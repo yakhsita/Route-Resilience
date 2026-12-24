@@ -60,8 +60,9 @@
   }
 
   const network = {
-    route: (start, destination, closed_edges) => request('/api/simulation/route', {start, destination, closed_edges}),
-    roadEdges: (road_name, bbox) => request('/api/simulation/road-edges', {road_name, south:bbox[0], west:bbox[1], north:bbox[2], east:bbox[3]}),
+    // region: which stored road graph to use ('koramangala' by default; 'nakkhu' for the Nepal flood case)
+    route: (start, destination, closed_edges, region) => request('/api/simulation/route', {start, destination, closed_edges, ...(region ? {region} : {})}),
+    roadEdges: (road_name, bbox, region) => request('/api/simulation/road-edges', {road_name, south:bbox[0], west:bbox[1], north:bbox[2], east:bbox[3], ...(region ? {region} : {})}),
   };
   async function searchAddress(query,bias=null){return (await request('/api/geocode',{query,bias})).places;}
   function getHazards() { return hazards; }

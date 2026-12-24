@@ -20,7 +20,7 @@ How the project is built: stack, architecture, main flows, every file, the API, 
 | Storage | SQLite (reports, accounts, sessions), JSON/PNG files (analysis results), browser localStorage (settings, recent places) |
 | Front end | Vanilla JavaScript, a hand-written SVG map engine, CSS design tokens (light and dark), IBM Plex fonts; no build step |
 | Phone app | Progressive Web App: manifest, service worker, home-screen icons, responsive layouts, pinch-zoom |
-| Tests | pytest: 177 tests, offline, synthetic data |
+| Tests | pytest: 183 tests, offline, synthetic data |
 
 ---
 
@@ -71,6 +71,14 @@ flowchart LR
   - no TomTom key: community reports only;
   - no PyTorch or model: U-Net steps marked "skipped" with the reason;
   - search offline: built-in place list.
+- **Slow or no internet in the analyser:**
+  - Downloads are compressed (gzip) and retried across mirrors.
+  - With no network at all (DNS failure, firewall refusal), the download stops after one round (`osm_area.no_network`).
+  - Any cached download that covers the area is reused, however old.
+  - Otherwise `osm_area.local_roads` builds the network from shipped data: the Koramangala graph, or the Bengaluru main-road network.
+  - Imagery failures skip the imagery, U-Net and change steps without failing the job.
+  - Capture-date lookups are cached, so areas analysed once can be re-run offline.
+  - `tools/prefetch_areas.py` pre-downloads demo areas.
 - **Three layouts from one front end:**
   - wider than 1100 px: panel left, maps right;
   - 1100 px or narrower: stacked. The planner shows search boxes, then maps, then details; other screens show the map first;
@@ -140,14 +148,15 @@ Results go to `data/areas/<id>/`. The front end draws them as rasters and styled
 | `core/geocoding.py` | 230 | Photon search (30 km radius), offline `LocalPlaces` (100 places), reverse geocoding, `WinError 10013` message. |
 | `core/accounts.py` | 180 | SQLite accounts, PBKDF2 hashes, revocable sessions, profile validation (contacts with `share`). |
 | `core/location_share.py` | 85 | In-memory live-location shares: random tokens, owner-only updates, 3 h expiry. |
-| `core/osm_area.py` | 170 | Overpass client (mirrors, retries, cache), `clip_ways`, `build_graph`. |
+| `core/osm_area.py` | 270 | Overpass client (gzip, mirrors, retries, fail fast offline, cache reuse), `local_roads` (offline fallback), `clip_ways`, `build_graph`. |
 | `core/network_resilience.py` | 190 | Trip sampling, link usage, closure tests, single points of failure, statistics. |
 | `core/area_analysis.py` | 300 | Analyser `Job` (5 steps) and `Jobs`, results, `covering()`, cache invalidation when the model changes. |
 | `core/route_analysis.py` | 120 | For a route: critical roads, single points of failure, U-Net visibility per date. |
 | `hazards/database.py`, `hazard_service.py` | 145, 70 | Report storage and validation (new → confirmed → resolved). |
-| `src/api/main.py` | 400 | Koramangala OSMnx graph: route with closed edges, nearest road, road edges by name (Inspect road, case studies). |
+| `src/api/main.py` | 420 | Koramangala OSMnx graph, plus the Nakkhu (Lalitpur, Nepal) graph via `region`: route with closed edges, nearest road, road edges by name (Inspect road, case studies). |
 | `src/graph/*.py` | | The day-by-day graph analysis: Dijkstra, bridges, betweenness, single and multiple closures, vulnerability, criticality and impact heatmaps. They wrote `data/processed/koramangala_criticality.json` and the heatmaps. |
 | `tools/build_offline_graph.py` | 65 | Rebuilds the offline road file. |
+| `tools/prefetch_areas.py` | 60 | Pre-downloads and analyses demo areas, so they work without internet. |
 
 ### ML (`ml/`)
 
@@ -173,7 +182,7 @@ Results go to `data/areas/<id>/`. The front end draws them as rasters and styled
 | `js/data.js` | 180 | API client. |
 | `js/app.js` | 1275 | Navigation, SOS, `Endpoint` (search, recent places and routes), planner (route card, live traffic, route analysis, vehicle picker, turn-by-turn), reports, settings, profile, install. |
 | `js/analyser.js` | 395 | City roads analyser: area picker, job progress, tabs, map layers, CSV. |
-| `js/cases.js` | 215 | Case studies: dated imagery, closures and reroute, U-Net extraction. |
+| `js/cases.js` | 245 | Case studies: dated imagery (one pair per case), closures or floods and the reroute, U-Net extraction. |
 | `js/sharing.js`, `js/traffic.js` | 115, 35 | Location sharing; TomTom key form. |
 | `share.html` | 75 | The guardian's live view (follows the phone's dark mode). |
 | `manifest.webmanifest`, `sw.js` | 25, 55 | Install manifest (icons, shortcuts); service worker. |
@@ -197,7 +206,7 @@ Results go to `data/areas/<id>/`. The front end draws them as rasters and styled
 | Test files | Cover |
 |---|---|
 | `test_live_road_evidence.py` | TomTom matching, avoidance, severity ranking, travel modes, key handling |
-| `test_offline_services.py` | Offline search and routing |
+| `test_offline_services.py`, `test_offline_analysis.py` | Offline search and routing; analyser without internet (fail fast, cache reuse, stored roads, imagery skipped) |
 | `test_city_roads.py` | Graphs, resilience, metrics, labels, change, route analysis |
 | `test_location_share.py` | Live location sharing |
 | `test_hazards.py` | Reports |
@@ -257,7 +266,7 @@ Results go to `data/areas/<id>/`. The front end draws them as rasters and styled
 ## 8. Tests
 
 ```bash
-python -m pytest                      # 177 tests, offline
+python -m pytest                      # 183 tests, offline
 ```
 
 Tests use synthetic graphs, fake TomTom responses and temporary databases. The PyTorch tests are skipped without PyTorch.
@@ -281,6 +290,7 @@ Tests use synthetic graphs, fake TomTom responses and temporary databases. The P
 ## 10. Limitations
 
 - **Live data:** only as complete as TomTom and community reports.
+- **Offline analyser:** outside Koramangala (and areas downloaded earlier), it uses main roads only, and satellite imagery needs a connection or a pre-download.
 - **Travel times:** typical city speeds, not live speeds.
 - **U-Net:**
   - It learns from OpenStreetMap labels, so its scores measure agreement with OSM.
@@ -307,19 +317,19 @@ Tests use synthetic graphs, fake TomTom responses and temporary databases. The P
 **How to present each one, in four steps (about 30 s per case):**
 
 1. **The road and what happened.** State the source: news articles, cited in the app and in [case_study.md](case_study.md).
-2. **The two dates.** Swipe between the 2016 and 2026 images (real capture dates from Esri metadata).
+2. **The two dates.** Swipe between the before and after images (real capture dates from Esri metadata).
 3. **The impact.** The road is modelled as unusable; the app re-routes the trip on the OSM graph and shows the extra distance.
 4. **The evidence.** Press **Extract roads here**; the U-Net reports how much of the road it can see on each date.
 
-| Case | Story | Trip impact | U-Net: road visible 2016 → 2026 |
+| Case | Story | Trip impact | U-Net: road visible before → after |
 |---|---|---|---|
 | 1. Mahayogi Vemana Road | Ejipura flyover deck built above it since 2017; repeatedly delayed | Sony World Junction → Kendriya Sadan: 1.72 → 2.66 km (**+55 %**) | 66 % → 51 % |
 | 2. Inner Ring Road at Sony World Junction | Same corridor lifts over the junction | Koramangala 4th Block → Ejipura: 1.10 → 1.44 km (**+32 %**) | 55 % → 37 % |
-| 3. Srinivagilu Main Road | **Scenario**, not an event: "what if it floods?" Chosen because it ranks #2 in the criticality analysis | About **+46 %** | 83 % → 83 % (the **control**) |
+| 3. Nakkhu Khola Corridor Marg, Lalitpur, Nepal | **Recorded flood**, 27–28 Sep 2024: the Nakkhu river overtopped its banks; the corridor road went under water and mud. Imagery 13 Jan 2024 vs 5 Feb 2025 | Naya Nagar → Kantipur Colony: 2.35 → 2.84 km (**+21 %**) | 31 % → 25 % (weak: model trained on Bengaluru, F1 0.39 here) |
 
 **The key message.**
 
-- **The control:** the two roads under the new deck lose visibility, while the road with nothing built over it does not change. That control is what makes the result convincing.
+- **Change where something was built:** the two roads under the new deck lose visibility between 2016 and 2026.
 - **Independent confirmation:** the separate 1 km Koramangala analysis (2013 vs 2026) flagged the same stretches as "no longer visible" without being pointed at them: Inner Ring Road went from 100 % to 0 % visible, and Mahayogi Vemana Road from 91 % to 16 %.
 
 **Say clearly** (examiners will ask):
@@ -327,16 +337,16 @@ Tests use synthetic graphs, fake TomTom responses and temporary databases. The P
 - Closures are modelled as full, worst-case closures of the mapped road; in reality some lanes stay open.
 - Routes are shortest paths, not recorded traffic diversions.
 - "No longer visible" means the deck hides the road from above, **not** that the road is closed. Satellite output is evidence of physical change, never a closure record.
-- Case 3 is a planning drill: there was no flood in the imagery.
+- Case 3 (Nakkhu) is a recorded flood, but the after image is from February 2025, four months later: it shows the aftermath, not water on the road.
 - The U-Net scores are agreement with OpenStreetMap, measured on unseen neighbourhoods.
 
 **Likely questions:**
 
 | Question | Answer |
 |---|---|
-| Why these places? | Documented, long-running works with clear before/after imagery, inside the area the project's graph covers. |
+| Why these places? | Documented events with clear before/after imagery, inside an area a stored road graph covers: long-running works in Koramangala, and a recorded flood in Lalitpur, Nepal. |
 | How do you know the dates? | Esri's metadata service gives the capture date of each image at each point. A Wayback release date is only when Esri published it. |
-| Could the change be noise? | The control road shows no change; the two dates are co-registered; and the 1 km analysis found the same stretches independently. |
+| Could the change be noise? | The two dates are co-registered, and the separate 1 km analysis found the same stretches "no longer visible" without being pointed at them. |
 | How would a planner use this? | To find roads whose closure costs the most, check them on recent imagery, and plan diversions or second access roads before works start. |
 
 ---
@@ -347,5 +357,12 @@ Tests use synthetic graphs, fake TomTom responses and temporary databases. The P
 2. **Route planner (1 min).** Sony World Junction → Kendriya Sadan reroutes around a construction report: before/after maps, the reason, the extra distance, and Live traffic listing what was avoided. Start navigation by two-wheeler: next-turn card and arrival time.
 3. **Safety and phone (30 s).** Open it on a phone (tab bar, installed on the home screen). SOS menu; guardians get a live-location link by WhatsApp/SMS.
 4. **City roads analyser (1 min).** Koramangala: 100 % of trips survive the worst single closure, 10 single points of failure, critical roads with closure detours; satellite change 2013 → 2026.
-5. **Case studies (1 min).** Section 11: two deck sites lose visibility, the control doesn't.
+5. **Case studies (1 min).** Section 11: two deck sites lose visibility. Then the Nakkhu flood in Nepal: a recorded disaster, the same method on another city's road graph, and a 21 % detour.
 6. **Evidence and architecture (1 min).** U-Net trained on a laptop CPU, relaxed F1 ≈ 0.74–0.75 on unseen areas. Every model output is labelled as an observation, and the app works offline. Python server, vanilla-JS front end with its own map engine, PyTorch, OSRM / TomTom / Esri / OSM (section 2).
+
+**If asked "what about areas with slow internet?"**
+
+- Routing, place search and saved analyses work offline.
+- A new area analysis stops within seconds when there's no connection, then still runs on cached or stored road data, with the imagery skipped and explained.
+- Areas can be pre-downloaded with one command (`python -m tools.prefetch_areas`).
+- Downloads are compressed.

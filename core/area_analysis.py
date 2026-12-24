@@ -64,7 +64,7 @@ def _load_model():
         return _model_cache[key] + (path,)
 
 
-def _mask_png(prob, threshold, color=(0, 200, 215)):
+def _mask_png(prob, threshold, color=(170, 170, 170)):  # neutral grey, so it never reads as water
     rgba = np.zeros(prob.shape + (4,), np.uint8)
     road = prob >= threshold
     rgba[road] = color + (215,)
@@ -130,42 +130,8 @@ class Job:
                 if s["state"] == "running":
                     s.update(state="failed", detail=self.error)
 
-    def _run(self):
-        folder = AREAS / self.area
-        folder.mkdir(parents=True, exist_ok=True)
-        bbox = bbox_around(self.lat, self.lon, self.radius)
-        result = {"id": self.area, "name": self.name, "releases": list(self.releases) if self.releases else None, "center": [self.lat, self.lon], "radius_m": self.radius,
-                  "bbox": list(bbox), "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                  "caution": CAUTION, "steps_done": []}
-
-        def save():
-            (folder / "result.json").write_text(json.dumps(result, allow_nan=False), encoding="utf-8")
-
-        # 1. roads
-        self.step("roads", "running")
-        # roads 500 m beyond the circle too, so edge roads are not mistaken for dead ends
-        outer = bbox_around(self.lat, self.lon, self.radius + BUFFER_M)
-        ways = osm_area.clip_ways(osm_area.fetch_roads(outer), outer)
-        graph = osm_area.build_graph(ways)
-        self.step("roads", "done", f"{len(ways)} OSM ways incl. a {BUFFER_M} m buffer, {graph.number_of_nodes()} junctions")
-        result["steps_done"].append("roads")
-
-        # 2. network
-        self.step("network", "running")
-        result["network"] = network_resilience.analyse(graph, core=bbox)
-        st = result["network"]["stats"]
-        self.step("network", "done", f"{st['road_km']} km of road, {len(result['network']['critical'])} critical roads tested")
-        result["steps_done"].append("network")
-        save()
-
-        if not self.run_ml:
-            for key in ("imagery", "segmentation", "change"):
-                self.step(key, "skipped", "Not requested.")
-            return
-
-        # 3. imagery
-        from ml import georef, imagery
-        self.step("imagery", "running", "Looking up capture dates")
+    def _imagery(self, imagery, bbox, folder):
+        """Pick the two dates and download both mosaics. Returns (before, after, images)."""
         if self.releases:
             catalogue = {r["id"]: r for r in imagery.releases()}
             picked = []
@@ -186,6 +152,67 @@ class Job:
                                          progress=lambda f, l=label: self.step("imagery", "running", None, round(f, 2)))
             image.save(folder / f"{label}.jpg", quality=85)
             images[label] = (np.asarray(image), meta)
+        return before, after, images
+
+    def _run(self):
+        folder = AREAS / self.area
+        folder.mkdir(parents=True, exist_ok=True)
+        bbox = bbox_around(self.lat, self.lon, self.radius)
+        result = {"id": self.area, "name": self.name, "releases": list(self.releases) if self.releases else None, "center": [self.lat, self.lon], "radius_m": self.radius,
+                  "bbox": list(bbox), "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                  "caution": CAUTION, "steps_done": []}
+
+        def save():
+            (folder / "result.json").write_text(json.dumps(result, allow_nan=False), encoding="utf-8")
+
+        # 1. roads
+        self.step("roads", "running")
+        # roads 500 m beyond the circle too, so edge roads are not mistaken for dead ends
+        outer = bbox_around(self.lat, self.lon, self.radius + BUFFER_M)
+        try:
+            ways = osm_area.clip_ways(osm_area.fetch_roads(outer), outer)
+            types, source = osm_area.NETWORK_TYPES, None
+        except osm_area.OsmError as error:
+            # slow or no internet: carry on with the road data stored in the project
+            self.step("roads", "running", "Download failed; using stored road data")
+            local, source = osm_area.local_roads(outer)
+            if not local:
+                raise osm_area.OsmError(f"{error} No stored road data covers this area either; "
+                                        "analyse it once while online (or pre-download it, see README).") from error
+            ways, types = osm_area.clip_ways(local, outer), None if "main-road" in source else osm_area.NETWORK_TYPES
+            result["offline"] = {"reason": str(error), "source": source}
+        graph = osm_area.build_graph(ways, types)
+        self.step("roads", "done", (f"Offline: {source}" if source else f"{len(ways)} OSM ways incl. a {BUFFER_M} m buffer") +
+                  f", {graph.number_of_nodes()} junctions")
+        result["steps_done"].append("roads")
+
+        # 2. network
+        self.step("network", "running")
+        result["network"] = network_resilience.analyse(graph, core=bbox)
+        st = result["network"]["stats"]
+        self.step("network", "done", f"{st['road_km']} km of road, {len(result['network']['critical'])} critical roads tested")
+        result["steps_done"].append("network")
+        save()
+
+        if not self.run_ml:
+            for key in ("imagery", "segmentation", "change"):
+                self.step(key, "skipped", "Not requested.")
+            return
+
+        # 3. imagery
+        from ml import georef, imagery
+        self.step("imagery", "running", "Looking up capture dates")
+        try:
+            before, after, images = self._imagery(imagery, bbox, folder)
+        except (imagery.ImageryError, OSError, ValueError) as error:
+            # the network result is saved already; imagery needs a connection (or an earlier download)
+            reason = f"Satellite imagery could not be downloaded ({error}). The network analysis is complete."
+            self.step("imagery", "skipped", reason)
+            self.step("segmentation", "skipped", "Needs the imagery.")
+            self.step("change", "skipped", "Needs the imagery.")
+            result["imagery_error"] = str(error)
+            save()
+            return
         meta = images["after"][1]
         result["imagery"] = {"before": before, "after": after, "crs": meta["crs"], "bounds": meta["bounds"],
                              "bounds_wgs84": georef.wgs84_bounds(meta), "width": meta["width"], "height": meta["height"],

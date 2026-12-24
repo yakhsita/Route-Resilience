@@ -62,6 +62,7 @@
   };
 
   const C = {};
+  const FLOOD = '#12A8A8';
   SN.refreshColors = function () {
     const cs = getComputedStyle(document.documentElement);
     ['route', 'route-new', 'closed', 'road', 'halo', 'text', 'accent', 'surface', 'warn', 'muted'].forEach((k) => { C[k] = cs.getPropertyValue('--' + k).trim(); });
@@ -130,7 +131,7 @@
       host.setAttribute('role', 'application');
       host.setAttribute('aria-label', (opts.label || 'Map') + '. Arrow keys pan, plus and minus zoom.');
       host.innerHTML =
-        '<div class="map-world"><div class="map-tiles"></div><div class="map-rasters"></div><svg class="map-ov" aria-hidden="true"></svg><div class="map-pops"></div></div>' +
+        '<div class="map-world"><div class="map-tiles"></div><div class="map-rasters"></div><div class="map-traffic"></div><svg class="map-ov" aria-hidden="true"></svg><div class="map-pops"></div></div>' +
         `<div class="map-zoom"><button type="button" data-z="1" aria-label="Zoom in">${ICON.plus}</button>` +
         `<button type="button" data-z="-1" aria-label="Zoom out">${ICON.minus}</button>` +
         `<button type="button" data-fit aria-label="Fit to content">${ICON.fit}</button></div>` +
@@ -138,6 +139,7 @@
         '<div class="map-legend"></div><div class="map-attr"></div>';
       const q = (s) => host.querySelector(s);
       this.world = q('.map-world'); this.tilesEl = q('.map-tiles'); this.rastersEl = q('.map-rasters'); this.ov = q('.map-ov');
+      this.trafficEl = q('.map-traffic'); this.trafficOn = false; this.trafficStamp = 0; this.tLayer = null;
       this.pops = q('.map-pops'); this.chipEl = q('.map-chip'); this.hintEl = q('.map-hint');
       this.legendEl = q('.map-legend'); this.attrEl = q('.map-attr');
       this.M = { z: 15, cx: 0, cy: 0, ox: 0, oy: 0, w: 0, h: 0 };
@@ -281,7 +283,7 @@
       const M = this.M, s = 2 ** (M.z - L.z);
       L.el.style.transform = `translate(${L.ox * s - M.ox}px,${L.oy * s - M.oy}px) scale(${s})`;
     }
-    _placeLayers() { if (this.layer) this._layerTransform(this.layer); this.old.forEach((L) => this._layerTransform(L)); }
+    _placeLayers() { if (this.layer) this._layerTransform(this.layer); this.old.forEach((L) => this._layerTransform(L)); if (this.tLayer) this._layerTransform(this.tLayer); }
     _clearLayers() { if (this.layer) this.layer.el.remove(); this.old.forEach((L) => L.el.remove()); this.layer = null; this.old = []; }
     _retire(L) {
       while (this.old.length > 1) this.old.shift().el.remove();
@@ -295,7 +297,7 @@
       if (!M.w) return;
       if (this.opts.onView) this.opts.onView();
       if (SN.settings?.offline || navigator.onLine === false) {
-        this._clearLayers(); this.attrEl.textContent = '';
+        this._clearLayers(); this._dropTraffic(); this.attrEl.textContent = '';
         this._chip('Offline · map tiles hidden'); return;
       }
       const src = this._source();
@@ -311,7 +313,8 @@
         this._layerTransform(L);
       }
       if (this.chipEl.dataset.offline) this._chip('');
-      this.attrEl.textContent = src.attr;
+      this._trafficTiles();
+      this.attrEl.textContent = src.attr + (this.trafficOn ? ' · Traffic © TomTom' : '');
       const max = 2 ** tz, cx = M.cx / f, cy = M.cy / f, hw = M.w / 2 / f, hh = M.h / 2 / f;
       const x0 = Math.floor((cx - hw) / TS) - 1, x1 = Math.floor((cx + hw) / TS) + 1;
       const y0 = Math.floor((cy - hh) / TS) - 1, y1 = Math.floor((cy + hh) / TS) + 1;
@@ -332,6 +335,58 @@
         }
       }
       if (L.imgs.size > want.size * 2.5) for (const [k, img] of L.imgs) if (!want.has(k)) { img.remove(); L.imgs.delete(k); }
+    }
+    /* ----- live traffic (TomTom flow tiles through the server, so the key stays there) ----- */
+    setTraffic(on) {
+      on = !!on;
+      if (on === this.trafficOn) return;
+      this.trafficOn = on;
+      this.trafficStamp = Math.floor(Date.now() / 60000);
+      if (!on) this._dropTraffic();
+      this._tiles(); this.draw();
+    }
+    /** Re-fetch the traffic colours (TomTom updates them about once a minute). */
+    refreshTraffic() {
+      if (!this.trafficOn) return;
+      this.trafficStamp = Math.floor(Date.now() / 60000);
+      this._trafficTiles();
+    }
+    _dropTraffic() { if (this.tLayer) this.tLayer.el.remove(); this.tLayer = null; this.trafficEl.textContent = ''; }
+    _trafficTiles() {
+      const M = this.M;
+      if (!this.trafficOn || !M.w) return;
+      const tz = M.z, key = tz + ':' + this.trafficStamp;
+      let L = this.tLayer;
+      if (!L || L.key !== key) {
+        const layerEl = document.createElement('div');
+        layerEl.className = 'tile-layer traffic';
+        this.trafficEl.appendChild(layerEl);
+        if (L) {
+          // same zoom (a refresh): keep the old colours until the new ones are in; new zoom: drop at once
+          const old = L.el;
+          if (this._tOld) this._tOld.remove();
+          if (L.z === tz) { this._tOld = old; setTimeout(() => old.remove(), 2500); } else { old.remove(); this._tOld = null; }
+        }
+        this.tLayer = L = { key, z: tz, ox: M.ox, oy: M.oy, el: layerEl, imgs: new Map() };
+        this._layerTransform(L);
+      }
+      const max = 2 ** tz, hw = M.w / 2, hh = M.h / 2;
+      const x0 = Math.floor((M.cx - hw) / TS), x1 = Math.floor((M.cx + hw) / TS);
+      const y0 = Math.floor((M.cy - hh) / TS), y1 = Math.floor((M.cy + hh) / TS);
+      for (let tx = x0; tx <= x1; tx++) {
+        for (let ty = y0; ty <= y1; ty++) {
+          if (ty < 0 || ty >= max) continue;
+          const k = tx + '/' + ty;
+          if (L.imgs.has(k)) continue;
+          const img = new Image();
+          img.alt = ''; img.decoding = 'async'; img.draggable = false;
+          img.style.left = tx * TS - L.ox + 'px'; img.style.top = ty * TS - L.oy + 'px';
+          img.onload = () => img.classList.add('ok');
+          img.onerror = () => img.remove();
+          img.src = `/api/traffic/flow/${tz}/${((tx % max) + max) % max}/${ty}.png?t=${this.trafficStamp}`;
+          L.el.appendChild(img); L.imgs.set(k, img);
+        }
+      }
     }
     _chip(text) {
       const c = this.chipEl;
@@ -498,23 +553,34 @@
       // main route
       if (sc.route?.path?.length > 1) {
         const color = sc.route.kind === 'new' ? C['route-new'] : C.route;
-        this._line(g, sc.route.path, color, 16, { 'stroke-opacity': 0.14 });
+        if (!this.trafficOn) this._line(g, sc.route.path, color, 16, { 'stroke-opacity': 0.14 });
         const key = sc.route.path.length + ':' + sc.route.path[0] + ':' + sc.route.path[sc.route.path.length - 1];
         const fresh = key !== this._routeKey && !reduced();
         this._routeKey = key;
-        this._cased(g, sc.route.path, color, 6, fresh ? { pathLength: 1, class: 'draw-in' } : {});
+        if (this.trafficOn) {
+          // hollow route: the traffic colours underneath show through the middle of the line
+          const id = this._maskId || (this._maskId = 'tm' + Math.random().toString(36).slice(2, 9));
+          const m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: -1e6, y: -1e6, width: 2e6, height: 2e6 }, el('defs', {}, g));
+          el('rect', { x: -1e6, y: -1e6, width: 2e6, height: 2e6, fill: '#fff' }, m);
+          this._line(m, sc.route.path, '#000', 7);
+          this._line(g, sc.route.path, C.halo, 16, { mask: `url(#${id})` });
+          this._line(g, sc.route.path, color, 12, { mask: `url(#${id})` });
+        } else this._cased(g, sc.route.path, color, 6, fresh ? { pathLength: 1, class: 'draw-in' } : {});
       }
       if (sc.altRoute?.path?.length > 1) this._cased(g, sc.altRoute.path, C.muted, 4, { 'stroke-dasharray': '1 8' });
       if (sc.detourReturn?.length > 1) this._line(g, sc.detourReturn, C.warn, 4, { 'stroke-dasharray': '7 5' });
       // closures / blocked segments
       (sc.closures || []).forEach((c) => {
-        this._line(g, c.path, C.halo, 11);
-        this._line(g, c.path, C.closed, 7, c.dashed ? { 'stroke-dasharray': '10 6' } : {});
+        if (c.flood) this._water(g, c.path);
+        else {
+          this._line(g, c.path, C.halo, 11);
+          this._line(g, c.path, C.closed, 7, c.dashed ? { 'stroke-dasharray': '10 6' } : {});
+        }
         if (c.marker !== false) {
           const mid = pathMid(c.path); if (!mid) return;
           const q = this._rel(mid[0], mid[1]);
           const mk = el('g', { transform: `translate(${q[0]},${q[1]})` }, g);
-          el('circle', { r: 11, fill: C.closed, stroke: C.halo, 'stroke-width': 2.5 }, mk);
+          el('circle', { r: 11, fill: c.flood ? FLOOD : C.closed, stroke: C.halo, 'stroke-width': 2.5 }, mk);
           el('path', { d: 'M-4,-4L4,4M4,-4L-4,4', stroke: '#fff', 'stroke-width': 2.4 }, mk);
           if (c.label) {
             mk.style.cursor = 'default';
@@ -576,7 +642,8 @@
           el('path', { d: 'M0,0C-2,-6 -9,-11 -9,-18A9,9 0 1 1 9,-18C9,-11 2,-6 0,0Z', fill: C.closed, stroke: '#fff', 'stroke-width': 2 }, mk);
           el('circle', { cy: -18, r: 3.2, fill: '#fff' }, mk);
         }
-        if (p.label) el('text', { y: kind === 'start' ? -14 : -32, class: 'mk-label', fill: C.text, stroke: C.halo }, mk).textContent = p.label.split(',')[0].slice(0, 32);
+        // icon only on the map; the place name shows on hover
+        if (p.label) { mk.addEventListener('pointermove', (e) => SN.tip.show(e, esc(p.label))); mk.style.cursor = 'default'; mk.addEventListener('pointerleave', SN.tip.hide); }
       });
       if (sc.pin) {
         const q = this._rel(sc.pin.lat, sc.pin.lon);
@@ -596,6 +663,25 @@
         if (sc.popup.onMount) sc.popup.onMount(pop);
       }
       this._legend();
+    }
+    /** Standing water along a road: uneven teal pools over a faint band, so it reads as flooding, not as a line. */
+    _water(g, path) {
+      if (!path || path.length < 2) return;
+      const k = 2 ** (this.M.z - 17), w = clamp(26 * k, 10, 40);
+      const pools = el('g', { fill: FLOOD, 'fill-opacity': 0.42, class: 'flood' }, g);
+      this._line(pools, path, FLOOD, w * 0.7, { 'stroke-opacity': 0.35 });
+      const pts = path.map((p) => this._rel(p[0], p[1])), step = w * 0.55;
+      let walked = 0, next = 0, n = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay);
+        for (; next <= walked + len; next += step, n++) {
+          const t = len ? (next - walked) / len : 0;
+          const j = Math.sin(n * 12.9898) * 43758.5453, r = j - Math.floor(j);  // same shape every redraw, not random
+          el('ellipse', { cx: (ax + (bx - ax) * t + (r - 0.5) * w * 0.4).toFixed(1), cy: (ay + (by - ay) * t + (0.5 - r) * w * 0.3).toFixed(1),
+            rx: (w * (0.45 + r * 0.45)).toFixed(1), ry: (w * (0.32 + (1 - r) * 0.3)).toFixed(1) }, pools);
+        }
+        walked += len;
+      }
     }
     /** Georeferenced images (source imagery, predicted mask). bounds: [west, south, east, north] in WGS84. */
     _rasters(list) {

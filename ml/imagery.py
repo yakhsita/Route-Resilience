@@ -48,6 +48,11 @@ class ImageryError(RuntimeError):
     pass
 
 
+def _no_network(error):
+    from core.osm_area import no_network
+    return no_network(error)
+
+
 def _get(url, timeout=30, data=None):
     request = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -77,8 +82,40 @@ def releases(max_age_hours=24):
     return sorted(out, key=lambda r: r["date"])
 
 
+def _capture_cache():
+    path = CACHE / "capture_info.json"
+    try:
+        return path, json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return path, {}
+
+
 def capture_info(release, lat, lon, zoom=17):
-    """What imagery a release shows at a point: capture date, sensor/provider, resolution. None if unknown."""
+    """What imagery a release shows at a point: capture date, sensor/provider, resolution. None if unknown.
+
+    Answers are cached on disk (per release and ~100 m cell), so an area analysed once while online can be
+    analysed again without a connection.
+    """
+    path, cache = _capture_cache()
+    key = f"{release['id']}:{lat:.3f}:{lon:.3f}:{zoom}"
+    try:
+        info = _capture_lookup(release, lat, lon, zoom)
+    except ImageryError:
+        if key in cache:
+            return cache[key]  # offline: what we learned last time
+        raise
+    if info is None:
+        return cache.get(key)
+    cache[key] = info
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cache), encoding="utf-8")
+    except OSError:
+        pass
+    return info
+
+
+def _capture_lookup(release, lat, lon, zoom):
     if not release.get("metadata_url"):
         return None
     base = max(0, min(13, 23 - zoom))
@@ -95,7 +132,9 @@ def capture_info(release, lat, lon, zoom=17):
             try:
                 payload = json.loads(_get(f"{release['metadata_url']}/{layer}/query?{query}", timeout=20))
                 break
-            except (OSError, ValueError):
+            except (OSError, ValueError) as error:
+                if isinstance(error, OSError) and _no_network(error):
+                    raise ImageryError("No internet connection for satellite imagery.") from error
                 payload = {}
                 time.sleep(0.5)
         features = [f for f in payload.get("features") or [] if re.fullmatch(r"\d{8}", str(f.get("attributes", {}).get("SRC_DATE") or ""))]
@@ -157,7 +196,7 @@ def pick_before_after(lat, lon, zoom=17, min_gap_years=4, max_resolution_m=1.0, 
         return info["cloud_fraction"] <= CLOUD_LIMIT
 
     after, seen = None, set()
-    for release in reversed(catalogue):
+    for release in list(reversed(catalogue))[:8]:  # the newest few releases are enough
         info = capture_info(release, lat, lon, zoom)
         if not info or info["captured"] in seen:
             continue
@@ -208,8 +247,8 @@ def _tile(release, z, x, y):
         try:
             raw = _get(TILE_URL.format(r=release, z=z, y=y, x=x))
             break
-        except OSError:
-            if attempt == 2:
+        except OSError as error:
+            if attempt == 2 or _no_network(error):
                 raise
             time.sleep(0.5 * (attempt + 1))
     path.parent.mkdir(parents=True, exist_ok=True)

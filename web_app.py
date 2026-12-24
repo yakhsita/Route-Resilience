@@ -33,6 +33,7 @@ WEB_ROOT = Path(__file__).resolve().parent / "ui" / "web"
 AREA_JOBS = area_analysis.Jobs()
 SHARES = LocationShares()
 SHARE_TOKEN = re.compile(r"[A-Za-z0-9_-]{16,40}")
+FLOW_PATH = re.compile(r"/api/traffic/flow/(\d{1,2})/(\d{1,7})/(\d{1,7})\.png")
 AREA_ID = re.compile(r"m?\d{1,3}\.\d{4}_m?\d{1,3}\.\d{4}_\d{3,4}(_r\d{1,6}-\d{1,6})?")
 AREA_FILES = {"before.jpg": "image/jpeg", "after.jpg": "image/jpeg", "mask_before.png": "image/png",
               "mask_after.png": "image/png", "change.png": "image/png", "mask_before_raw.png": "image/png"}
@@ -88,6 +89,23 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def traffic_tile(self, z, x, y):
+        """Proxy one TomTom live-flow tile so the API key never reaches the browser."""
+        try:
+            png = tomtom_traffic.flow_tile(z, x, y)
+        except ValueError as error:
+            return self.respond(400, {"error": str(error)})
+        except OSError:
+            return self.respond(502, {"error": "Could not reach TomTom for live traffic."})
+        if png is None:
+            return self.respond(404, {"error": "Connect a TomTom key in Settings to see live traffic."})
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(png)))
+        self.send_header("Cache-Control", "private, max-age=60")
+        self.end_headers()
+        self.wfile.write(png)
+
     def session_token(self):
         try:
             cookie = SimpleCookie(self.headers.get("Cookie", ""))
@@ -109,6 +127,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.respond(200,{"hazards":self.service.reports()})
         if path == "/api/settings/tomtom":
             return self.respond(200, tomtom_traffic.key_status())
+        flow = FLOW_PATH.fullmatch(path)
+        if flow:
+            return self.traffic_tile(*map(int, flow.groups()))
         if path.startswith("/api/share/"):
             token = path.rsplit("/", 1)[1]
             view = SHARES.view(token) if SHARE_TOKEN.fullmatch(token) else None

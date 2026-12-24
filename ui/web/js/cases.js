@@ -1,12 +1,13 @@
-/* Case studies: real Bengaluru road changes seen on dated satellite imagery, with the
-   reroute computed live on the local road graph. Imagery capture dates come from the
-   Esri World Imagery metadata service for each release at these locations. */
+/* Case studies: real road disruptions (Bengaluru works, the 2024 Kathmandu Valley flood) seen on
+   dated satellite imagery, with the reroute computed live on that area's road graph. Imagery capture
+   dates come from the Esri World Imagery metadata service for each release at these locations. */
 (function () {
   'use strict';
   const { data, ui } = SN;
   const { $, fmtDist, icon, toast } = ui;
   const esc = SN.util.esc;
 
+  /* default imagery pair (Bengaluru cases); a case may carry its own `imagery` */
   const IMAGERY = {
     before: { release: 20365, date: '5 Feb 2016', source: 'DigitalGlobe, 0.46 m' },
     after: { release: 43291, date: '8 Jan 2026', source: 'Vantor, 0.5 m' },
@@ -42,25 +43,34 @@
         ['The News Minute: Koramangala residents protest delays', 'https://www.thenewsminute.com/amp/story/karnataka/residents-bengaluru-s-koramangala-protest-demanding-completion-ejipura-flyover-172606']],
     },
     {
-      id: 'srini',
-      title: 'What if Srinivagilu Main Road floods?',
-      kind: ['Scenario', 'info'],
-      place: 'Srinivagilu Main Road, Ejipura, Bengaluru 560047',
-      summary: 'A planning drill, not a recorded event. This road ranks #2 in the Koramangala criticality analysis: closing it cut off 1 of 100 sampled trips. Here it is treated as impassable after heavy rain.',
-      road: 'Srinivagilu Main Road', bbox: [12.9375, 77.620, 12.946, 77.632],
-      from: { lat: 12.94600, lon: 77.61950, label: 'Srinivagilu, north end' },
-      to: { lat: 12.93720, lon: 77.62710, label: 'Sony World Junction' },
-      timeline: [['Analysis', 'Rank #2 critical link in 100-trip closure test'], ['Scenario', 'Whole road impassable, both directions']],
-      model: 'Hypothetical. The imagery pair shows the corridor’s surroundings, not water.',
-      sources: [],
+      id: 'nakkhu',
+      title: 'Nakkhu river flood, Kathmandu Valley, Sept 2024',
+      kind: ['Flood · recorded', 'bad'],
+      place: 'Nakkhu Khola Corridor Marg, Nakkhudol, Lalitpur-14, Nepal',
+      summary: 'On 27–28 September 2024 record rain over the Kathmandu Valley pushed the Nakkhu river over its banks. The corridor road along the river went under water and mud, and houses beside it became uninhabitable.',
+      road: 'Nakkhu Khola Corridor Marg', bbox: [27.641, 85.305, 27.664, 85.315], region: 'nakkhu', flood: true, floodWhen: 'Flooded 28 Sep 2024',
+      from: { lat: 27.66000, lon: 85.30850, label: 'Naya Nagar, Dibya Nagar Marg (Lalitpur-13)' },
+      to: { lat: 27.64500, lon: 85.31120, label: 'Kantipur Colony (Lalitpur-14)' },
+      imagery: {
+        before: { release: 20337, date: '13 Jan 2024', source: 'Maxar WorldView-2, 0.5 m' },
+        after: { release: 25285, date: '5 Feb 2025', source: 'Maxar Legion, 0.34 m' },
+      },
+      timeline: [['Jan 2024', 'Corridor road and riverbanks before the flood (imagery 13 Jan 2024)'], ['27–28 Sep 2024', 'Record rain; the Nakkhu, Bagmati, Karmanasha and Godavari rivers flood Nakkhu, Balkumari and Gwarko in Lalitpur'], ['Oct 2024', 'Streets in Nakkhu and Bagdol still clogged with mud; residents clear debris by hand'], ['Feb 2025', 'First post-flood satellite image (5 Feb 2025)']],
+      model: 'Modelled as the whole Nakkhu Khola Corridor Marg impassable in both directions, as on the days of the flood. The teal patches mark the flooded road. The 2025 image was taken four months later, so it shows the aftermath (scoured banks, cleared debris), not standing water. The U-Net was trained on Bengaluru imagery; here it agrees less with OpenStreetMap (relaxed F1 about 0.39), so treat its visibility figures as weak evidence.',
+      sources: [['Ratopati: Nakkhu Corridor area left in ruins after floods', 'https://english.ratopati.com/story/35145'],
+        ['Kathmandu Post: life a struggle for Nakkhu flood victims as mud clogs streets', 'https://kathmandupost.com/national/2024/10/04/life-a-struggle-for-nakkhu-flood-victims-as-mud-clogs-streets'],
+        ['Kathmandu Post: swollen rivers inundate settlements in Kathmandu Valley', 'https://kathmandupost.com/visual-stories/2024/09/28/swollen-rivers-inundate-settlements-in-kathmandu-valley'],
+        ['Onlinekhabar: Nakkhu flood devastates settlements ahead of festive season', 'https://english.onlinekhabar.com/nakkhu-flood-devastates-settlements-ahead-of-festive-season.html']],
     },
   ];
+
+  const imgOf = (c) => c?.imagery || IMAGERY;
 
   let selected = null, basemap = 'imagery', reqId = 0, lastRoute = null;
   /* U-Net road extraction per case, on the same two Wayback releases the maps show */
   const ml = {};
   const caseArea = (c) => ({ lat: +((c.bbox[0] + c.bbox[2]) / 2).toFixed(5), lon: +((c.bbox[1] + c.bbox[3]) / 2).toFixed(5),
-    radius_m: 600, name: c.title, releases: [IMAGERY.before.release, IMAGERY.after.release] });
+    radius_m: 600, name: c.title, releases: [imgOf(c).before.release, imgOf(c).after.release] });
   function roadVisibility(result, name) {
     let b = 0, a = 0, len = 0;
     (result.network?.roads || []).forEach((r) => {
@@ -73,13 +83,13 @@
     const m = selected && ml[selected.id], r = m?.result;
     const on = !!(r?.segmentation?.available && m.show && basemap === 'imagery');
     const b = r?.imagery?.bounds_wgs84;
-    beforeMap.extraRasters = on ? [{ id: 'case-mask-b', url: data.areas.file(r.id, 'mask_before_raw.png'), bounds: b, opacity: 0.8, pixelated: true }] : [];
-    afterMap.extraRasters = on ? [{ id: 'case-mask-a', url: data.areas.file(r.id, 'mask_after.png'), bounds: b, opacity: 0.8, pixelated: true }] : [];
+    beforeMap.extraRasters = on ? [{ id: 'case-mask-b', url: data.areas.file(r.id, 'mask_before_raw.png'), bounds: b, opacity: 0.8, pixelated: true, cls: 'mask' }] : [];
+    afterMap.extraRasters = on ? [{ id: 'case-mask-a', url: data.areas.file(r.id, 'mask_after.png'), bounds: b, opacity: 0.8, pixelated: true, cls: 'mask' }] : [];
     beforeMap.draw(); afterMap.draw();
   }
   function mlSection(c) {
     const m = ml[c.id];
-    let html = '<div class="panel-section"><div class="sec-head"><h3>Road extraction (U-Net)</h3><span class="meta">2016 vs 2026 imagery</span></div>';
+    let html = `<div class="panel-section"><div class="sec-head"><h3>Road extraction (U-Net)</h3><span class="meta">${imgOf(c).before.date.slice(-4)} vs ${imgOf(c).after.date.slice(-4)} imagery</span></div>`;
     if (!m) return html + `<p class="hint">Run the trained U-Net on both images of this site to see where it finds road surface, and whether ${esc(c.road)} is still visible from above.</p><div class="ep-actions"><button class="btn sm" type="button" data-extract>${icon('ai')}Extract roads here</button></div></div>`;
     if (m.job) {
       const step = m.job.steps?.find((s) => s.state === 'running');
@@ -91,12 +101,13 @@
     const v = roadVisibility(r, c.road);
     const p = (x) => Math.round(x * 100) + '%';
     html += `<label class="layer-row"><span style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-mask ${m.show ? 'checked' : ''}> Show predicted road mask</span><span class="lg"><i class="ml-mask-lg"></i></span></label>`;
-    if (v) html += `<div class="vis-meter"><span>${esc(c.road)} seen in ${IMAGERY.before.date.slice(-4)}</span><b>${p(v.before)}</b><div class="bar" style="grid-column:1/-1"><i style="width:${v.before * 100}%;opacity:.55"></i></div>
-      <span>seen in ${IMAGERY.after.date.slice(-4)}</span><b>${p(v.after)}</b><div class="bar" style="grid-column:1/-1"><i style="width:${v.after * 100}%"></i></div></div>
-      <p class="hint">Share of ${esc(c.road)} (${fmtDist(v.length_m)} of OSM centreline in this area) where the model finds road pixels.${v.before - v.after > 0.15 ? ' The road is much less visible in 2026, consistent with a structure or works covering it, but this is an observation of pixels, not a closure.' : ''}</p>`;
+    const yr = (d) => d.slice(-4);
+    if (v) html += `<div class="vis-meter"><span>${esc(c.road)} seen in ${imgOf(c).before.date.slice(-4)}</span><b>${p(v.before)}</b><div class="bar" style="grid-column:1/-1"><i style="width:${v.before * 100}%;opacity:.55"></i></div>
+      <span>seen in ${imgOf(c).after.date.slice(-4)}</span><b>${p(v.after)}</b><div class="bar" style="grid-column:1/-1"><i style="width:${v.after * 100}%"></i></div></div>
+      <p class="hint">Share of ${esc(c.road)} (${fmtDist(v.length_m)} of OSM centreline in this area) where the model finds road pixels.${v.before - v.after > 0.15 ? ` The road is much less visible in ${yr(imgOf(c).after.date)}, consistent with ${c.flood ? 'flood damage or debris' : 'a structure or works'} covering it, but this is an observation of pixels, not a closure.` : ''}</p>`;
     else html += `<p class="hint">${esc(c.road)} is not inside the analysed circle.</p>`;
     const ch = r.change.segments;
-    html += `<p class="hint">Across the site: ${ch.no_longer_visible} links no longer visible, ${ch.newly_visible} newly visible. Agreement with OSM (2026, relaxed F1): ${seg.agreement_with_osm_after.relaxed.f1.toFixed(2)}.</p>
+    html += `<p class="hint">Across the site: ${ch.no_longer_visible} links no longer visible, ${ch.newly_visible} newly visible. Agreement with OSM (${yr(imgOf(c).after.date)}, relaxed F1): ${seg.agreement_with_osm_after.relaxed.f1.toFixed(2)}.</p>
       <div class="ep-actions"><button class="btn sm ghost" type="button" data-open-analyser>${icon('network')}Open in City roads analyser</button></div></div>`;
     return html;
   }
@@ -118,10 +129,11 @@
 
   function applyBasemap() {
     if (basemap === 'imagery') {
-      beforeMap.setBasemap({ wayback: IMAGERY.before.release });
-      afterMap.setBasemap({ wayback: IMAGERY.after.release });
-      $('#case-before-date').textContent = 'imagery ' + IMAGERY.before.date;
-      $('#case-after-date').textContent = 'imagery ' + IMAGERY.after.date;
+      const img = imgOf(selected);
+      beforeMap.setBasemap({ wayback: img.before.release });
+      afterMap.setBasemap({ wayback: img.after.release });
+      $('#case-before-date').textContent = 'imagery ' + img.before.date;
+      $('#case-after-date').textContent = 'imagery ' + img.after.date;
     } else {
       beforeMap.setBasemap('streets'); afterMap.setBasemap('streets');
       $('#case-before-date').textContent = 'original route';
@@ -157,7 +169,7 @@
     html += '</div>';
     html += mlSection(c);
     html += `<div class="panel-section"><div class="sec-head"><h3>Timeline</h3></div><ul class="timeline">${c.timeline.map(([w, t]) => `<li><b>${esc(w)}</b><span>${esc(t)}</span></li>`).join('')}</ul></div>`;
-    html += `<div class="panel-section"><div class="sec-head"><h3>How it is modelled</h3></div><p class="caveat">${esc(c.model)} Routes are shortest paths on the OpenStreetMap road graph; they are not recorded traffic diversions. Imagery: Esri World Imagery Wayback, ${IMAGERY.before.date} (${IMAGERY.before.source}) and ${IMAGERY.after.date} (${IMAGERY.after.source}). The two scenes are not perfectly co-registered, so buildings can look slightly shifted.</p></div>`;
+    html += `<div class="panel-section"><div class="sec-head"><h3>How it is modelled</h3></div><p class="caveat">${esc(c.model)} Routes are shortest paths on the OpenStreetMap road graph; they are not recorded traffic diversions. Imagery: Esri World Imagery Wayback, ${imgOf(c).before.date} (${imgOf(c).before.source}) and ${imgOf(c).after.date} (${imgOf(c).after.source}). The two scenes are not perfectly co-registered, so buildings can look slightly shifted.</p></div>`;
     if (c.sources.length) html += `<div class="panel-section"><div class="sec-head"><h3>Sources</h3></div><div class="sources">${c.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noreferrer">${esc(t)} ↗</a>`).join('')}</div></div>`;
     $('#case-detail').innerHTML = html;
   }
@@ -174,6 +186,7 @@
     const c = CASES.find((x) => x.id === id);
     if (!c) return;
     selected = c; renderList(); lastRoute = null;
+    applyBasemap();
     renderDetail(c, null);
     applyMasks();
     if (!ml[c.id]) data.areas.list().then((list) => list.some((a) => a.id === areaKey(c)) ? data.areas.get(areaKey(c)) : null)
@@ -183,20 +196,21 @@
     beforeMap.scene = { ...ends, legend: [] }; afterMap.scene = { ...ends, legend: [] };
     requestAnimationFrame(() => { beforeMap._resize(); afterMap._resize(); beforeMap.fit(false, [[c.from.lat, c.from.lon], [c.to.lat, c.to.lon]]); });
     try {
-      const road = await data.network.roadEdges(c.road, c.bbox);
+      const road = await data.network.roadEdges(c.road, c.bbox, c.region);
       const edges = road.edges.map((e) => ({ u: e.u, v: e.v, key: e.key }));
-      const r = await data.network.route(c.from, c.to, edges);
+      const r = await data.network.route(c.from, c.to, edges, c.region);
       if (id0 !== reqId) return;
       const join = (fc) => SN.geo.featuresToPaths(fc).reduce((acc, p) => acc.concat(acc.length ? p.slice(1) : p), []);
       const orig = join(r.original_geometry), alt = join(r.alternative_geometry);
       // one closure line per distinct carriageway stretch; mark only the midpoint of the longest
       const closurePaths = road.edges.map((e) => SN.geo.fromLonLat(e.geometry));
       const longest = closurePaths.reduce((a, p) => (p.length > a.length ? p : a), []);
-      const closures = closurePaths.map((p) => ({ path: p, marker: p === longest, label: c.road + ' unusable' }));
-      beforeMap.scene = { ...ends, route: { path: orig }, closures: closurePaths.map((p) => ({ path: p, marker: false, dashed: true })),
-        legend: [['route', 'Original route'], ['closed', c.kind[0] === 'Scenario' ? 'Will flood' : 'Under works']] };
+      const flood = !!c.flood;  // flooding: draw standing water, not a red closure line
+      const closures = closurePaths.map((p) => ({ path: p, flood, marker: p === longest, label: c.road + (flood ? ' flooded' : ' unusable') }));
+      beforeMap.scene = { ...ends, route: { path: orig }, closures: closurePaths.map((p) => ({ path: p, flood, marker: false, dashed: true })),
+        legend: [['route', 'Original route'], flood ? ['flood', c.floodWhen || 'Will flood'] : ['closed', 'Under works']] };
       afterMap.scene = { ...ends, route: r.reachable ? { path: alt, kind: 'new' } : null, ghost: { path: orig }, closures,
-        legend: [['new', 'Reroute'], ['closed', 'Unusable']] };
+        legend: [['new', 'Reroute'], flood ? ['flood', 'Flooded'] : ['closed', 'Unusable']] };
       beforeMap.draw(); afterMap.draw();
       beforeMap.fit(true, [...orig, ...alt]);
       lastRoute = r;

@@ -26,3 +26,6 @@ config/secrets.json
 
 # TLS certificates for https (phones)
 *.pem
+
+# OSMnx download cache (created when building road graphs)
+cache/

@@ -1,5 +1,5 @@
-/* TomTom live-traffic key (Settings). Live traffic itself is shown in the route planner,
-   and only when a key is connected. The key stays on the server; the browser only sees its last 4 characters. */
+/* TomTom live-traffic key (Settings). Live traffic itself is shown in the route planner
+   (incidents, and the "Live traffic" map layer), and only when a key is connected. The key stays on the server; the browser only sees its last 4 characters. */
 (function () {
   'use strict';
   const { data, ui } = SN;
@@ -10,6 +10,7 @@
     $('#tt-status').textContent = s.configured ? `Connected (key ${s.hint || 'set'})${s.saved ? ', saved on this computer' : ', this session only'}` : 'Not connected: the planner shows community reports only';
     $('#tt-clear').hidden = !s.configured;
     $('#src-tomtom').textContent = s.configured ? 'TomTom Traffic Incidents API (connected)' : 'TomTom, when an API key is set';
+    SN.syncTraffic && SN.syncTraffic();
   }
   $('#tt-form').addEventListener('submit', async (e) => {
     e.preventDefault();

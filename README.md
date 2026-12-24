@@ -21,7 +21,7 @@ How the code works: **[docs.md](docs.md)** · ML pipeline: [doc/ml_integration.m
 | **Route planner** | Plans a route that avoids open reports and live incidents. Before/after maps when it reroutes. **Route analysis** (original vs alternative, critical roads, U-Net checks) and **Live traffic on this route** side by side. Recent places and routes. Turn-by-turn navigation for walk, bicycle, two-wheeler or car. |
 | **Incident reports** | Report an accident, flooding, construction or other issue on the map; routes avoid it at once. |
 | **City roads analyser** | Any area: OpenStreetMap roads, network resilience (critical roads, closure tests, single points of failure), and U-Net road extraction on the newest and oldest clear satellite images. |
-| **Case studies** | Three Bengaluru disruptions (Ejipura flyover works) with dated imagery, reroutes and U-Net results. |
+| **Case studies** | Real road disruptions on dated satellite imagery, with reroutes and U-Net results: the Ejipura flyover works in Bengaluru, and the September 2024 Nakkhu river flood in Lalitpur (Kathmandu Valley, Nepal). |
 | **Settings / Profile** | Map style, light/dark theme, install on phone, live location sharing, TomTom key; sign in and add guardians. |
 | **SOS** | One tap to call 112, ambulance, police, fire, women's helpline, disaster lines or your own contacts. |
 | **Phone** | The same web app, installable on the home screen, with a bottom tab bar and pinch-zoom maps (see 4). |
@@ -70,7 +70,23 @@ python web_app.py                     # then open http://127.0.0.1:8502   (Ctrl 
 
 **Debugging with F5:** add a `.vscode/launch.json` configuration with `"type": "debugpy"` and `"program": "${workspaceFolder}/web_app.py"`.
 
-**Internet:** the first use of a place needs internet (tiles, routing, search, OSM, imagery); results are cached. If the routing service is unreachable, the planner uses a built-in Bengaluru main-road network and says so.
+**Slow or no internet.** The app keeps working:
+
+| Part | With a slow or missing connection |
+|---|---|
+| Route planner | Falls back to a built-in Bengaluru main-road network and says so. |
+| Place search | A built-in list of Bengaluru places, e.g. "AIT", "IISc", "MG Road". |
+| City roads analyser | Downloads are compressed (gzip), retried across several servers, and cached. With no connection it stops within seconds instead of waiting. It then reuses any earlier download of the area, or the road data shipped with the project (the full Koramangala street graph, or Bengaluru main roads elsewhere). Imagery steps are skipped with a note; the network analysis still completes. |
+| Saved analyses | Open instantly, with or without internet. |
+
+**Before a demo, pre-download the areas** so everything works without a connection:
+
+```bash
+python -m tools.prefetch_areas                                    # Koramangala + the three case studies
+python -m tools.prefetch_areas --area 12.9716 77.5946 1000 "MG Road"   # any extra area
+```
+
+Viewed map tiles are kept by the browser (and by the installed phone app).
 
 ---
 
@@ -132,7 +148,7 @@ Map layers: **Network**, **Imagery** (swipe or both maps, with the road mask) an
 
 <img src="doc/screenshots/08-case-studies.png" width="100%" alt="Case studies">
 
-Choose a case to compare the 2016 and 2026 imagery (both maps or swipe), the reroute, the timeline and the sources. **Extract roads here** measures how much of the affected road the U-Net still sees. Details: [case_study.md](case_study.md).
+Choose a case to compare imagery from before and after (both maps or swipe; 2016 vs 2026 in Bengaluru, Jan 2024 vs Feb 2025 for the Nakkhu flood), the reroute, the timeline and the sources. **Extract roads here** measures how much of the affected road the U-Net still sees. Details: [case_study.md](case_study.md).
 
 ---
 
@@ -174,13 +190,13 @@ On Windows, if pytest reports a temp-folder permission error, run `python -m pyt
 
 | Problem | Fix |
 |---|---|
-| `WinError 10013`, or "Search unavailable" | A firewall, antivirus or VPN is blocking `python.exe`, or it's running inside a sandboxed tool. Allow it, or run from a normal terminal. The offline place list and main-road router still work. |
+| `WinError 10013`, `getaddrinfo failed`, or "Search unavailable" | The app server has **no internet**: a firewall, antivirus or VPN is blocking `python.exe`, the server runs inside a sandboxed tool, or the computer is offline. Allow Python through the firewall, or run from a normal terminal. Until then the offline fallbacks above keep it working. |
 | Page looks old after an update | Restart `python web_app.py`, then press **Ctrl + F5**. |
 | Port 8502 in use | `--port 8600`. |
 | U-Net steps "skipped" | Install PyTorch and train the model (section 2). |
 | Phone: no location, no navigation, no Install | The page is on plain `http://`; use https (section 4). |
 | Phone can't open the app | Use `--host 0.0.0.0`, the same Wi-Fi, and allow Python through the firewall. |
-| Analyser stuck on the roads step | The public Overpass servers are busy (several mirrors are tried); retry. |
+| Analyser says the OpenStreetMap servers are busy | The connection is slow or the public servers are overloaded; retry, use a smaller radius, or pre-download the area. |
 
 ---
 
@@ -192,6 +208,6 @@ On Windows, if pytest reports a temp-folder permission error, run `python -m pyt
 | Routes | routing.openstreetmap.de (OSRM), valhalla1.openstreetmap.de | FOSSGIS usage policy |
 | Map tiles, dated imagery | Esri World Street Map, World Imagery, Wayback | Esri terms |
 | Live traffic | TomTom Traffic Incidents API (your key) | TomTom terms |
-| Case-study facts | Citizen Matters, The News Minute, Deccan Herald | cited in [case_study.md](case_study.md) |
+| Case-study facts | Citizen Matters, The News Minute, Deccan Herald, The Kathmandu Post, Ratopati, Onlinekhabar | cited in [case_study.md](case_study.md) |
 
 Imagery, the trained model, caches, accounts and keys stay out of Git.

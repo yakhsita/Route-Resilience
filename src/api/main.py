@@ -8,7 +8,7 @@ python -m uvicorn src.api.main:app --reload
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Literal
 import math
 
 from shapely.geometry import Point, LineString
@@ -32,6 +32,12 @@ GRAPH_PATH = (
     / "koramangala_roads.graphml"
 )
 MAX_ENDPOINT_SNAP_DISTANCE_METERS = 1000
+# Extra study areas used by case studies elsewhere (each an OSMnx drive graph saved as GraphML).
+REGION_GRAPHS = {
+    "nakkhu": GRAPH_PATH.with_name("nakkhu_roads.graphml"),
+}
+REGION_NAMES = {"koramangala": "Koramangala", "nakkhu": "Nakkhu (Lalitpur, Nepal)"}
+Region = Literal["koramangala", "nakkhu"]
 
 app = FastAPI(
     title="Route Resilience API",
@@ -56,6 +62,7 @@ class RouteRequest(BaseModel):
     closed_edges: List[EdgeID] = Field(
         default_factory=list
     )
+    region: Region = "koramangala"
 
 
 @lru_cache(maxsize=1)
@@ -65,6 +72,18 @@ def get_graph():
             f"Graph not found: {GRAPH_PATH}"
         )
     return ox.load_graphml(GRAPH_PATH)
+
+
+@lru_cache(maxsize=len(REGION_GRAPHS))
+def get_region_graph(region):
+    path = REGION_GRAPHS[region]
+    if not path.exists():
+        raise FileNotFoundError(f"Graph not found: {path}")
+    return ox.load_graphml(path)
+
+
+def graph_for(region="koramangala"):
+    return get_graph() if region == "koramangala" else get_region_graph(region)
 
 
 def nearest_node(graph, location):
@@ -77,7 +96,7 @@ def nearest_node(graph, location):
     )
 
 
-def nearest_node_within_study_area(graph, location, endpoint):
+def nearest_node_within_study_area(graph, location, endpoint, region="koramangala"):
     node = nearest_node(graph, location)
     node_data = graph.nodes[node]
     latitude = math.radians(location.lat)
@@ -95,7 +114,7 @@ def nearest_node_within_study_area(graph, location, endpoint):
         raise HTTPException(
             status_code=422,
             detail=(
-                f"The {endpoint} point is outside the local Koramangala road "
+                f"The {endpoint} point is outside the local {REGION_NAMES[region]} road "
                 "network; closure rerouting and accessibility analysis are "
                 "available only within the mapped study area."
             ),
@@ -183,13 +202,13 @@ def _road_label(edge):
 
 @app.post("/route")
 def calculate_route(request: RouteRequest):
-    graph = get_graph()
+    graph = graph_for(request.region)
 
     start = nearest_node_within_study_area(
-        graph, request.start, "start"
+        graph, request.start, "start", request.region
     )
     destination = nearest_node_within_study_area(
-        graph, request.destination, "destination"
+        graph, request.destination, "destination", request.region
     )
 
     original_route, original_distance = dijkstra_osm(
@@ -376,6 +395,7 @@ class RoadEdgesRequest(BaseModel):
     west: float = Field(ge=-180, le=180)
     north: float = Field(ge=-90, le=90)
     east: float = Field(ge=-180, le=180)
+    region: Region = "koramangala"
 
 
 def road_edges(request: RoadEdgesRequest):
@@ -384,7 +404,7 @@ def road_edges(request: RoadEdgesRequest):
     Used to apply a documented, road-level closure (for example a barricaded
     corridor) instead of a single clicked segment.
     """
-    graph = get_graph()
+    graph = graph_for(request.region)
     edges = []
     for u, v, key, data in graph.edges(keys=True, data=True):
         if _road_label(data).lower() != request.road_name.lower() and request.road_name.lower() not in _road_label(data).lower().split(" / "):

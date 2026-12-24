@@ -155,7 +155,8 @@
     const r = st.result, im = r.imagery;
     return `<div class="panel-section ra-head"><div><b>${esc(r.name || 'Area ' + num(r.center[0], 4) + ', ' + num(r.center[1], 4))}</b>
       <small>radius ${fmtDist(r.radius_m)} · analysed ${ui.timeAgo(r.created)}${im ? ` · imagery ${im.before.captured.slice(0, 4)} → ${im.after.captured.slice(0, 4)}` : ''}</small></div>
-      <button class="btn sm ghost" type="button" data-rerun title="Run the analysis again">${icon('detour')}Re-run</button></div>`;
+      <button class="btn sm ghost" type="button" data-rerun title="Run the analysis again">${icon('detour')}Re-run</button></div>` +
+      (r.offline ? `<div class="panel-section"><div class="notice warn">${icon('info')}<span><b>Offline analysis.</b> OpenStreetMap couldn't be downloaded, so this uses ${esc(r.offline.source)}. Re-run when the connection is back for the full street network.</span></div></div>` : '');
   }
 
   function overview() {
@@ -201,7 +202,9 @@
 
   function change() {
     const r = st.result;
-    if (!r.imagery) return `<div class="panel-section"><div class="notice">${icon('info')}<span>Imagery was not part of this run.</span></div></div>`;
+    if (!r.imagery) return `<div class="panel-section"><div class="notice">${icon('info')}<span>${r.imagery_error
+      ? `<b>Satellite imagery couldn't be downloaded</b> (slow or no connection). The network analysis is complete; press <b>Re-run</b> when the connection is better. Areas you pre-download work offline.`
+      : 'Imagery was not part of this run.'}</span></div></div>`;
     const im = r.imagery, seg = r.segmentation || {};
     let html = `<div class="panel-section"><div class="sec-head"><h3>Imagery</h3><span class="meta">${esc(im.provider)}</span></div>
       <div class="dates"><div><small>Before</small><b>${dateText(im.before.captured)}</b><span>${esc(im.before.provider || '')} ${esc(im.before.sensor || '')} · ${im.before.resolution_m ?? '—'} m</span></div>
@@ -358,12 +361,12 @@ python -m ml.train</code>${rec?.status === 'training' ? `<p class="hint" style="
     } else if (st.layer === 'imagery') {
       mode = st.mode;
       const b = r.imagery.bounds_wgs84;
-      map.extraRasters = [{ id: 'ra-before', url: file('before.jpg'), bounds: b, opacity: 1 }, ...(hasMasks() && st.showMask ? [{ id: 'ra-mask-b', url: file('mask_before.png'), bounds: b, opacity: 0.8, pixelated: true }] : [])];
-      after.extraRasters = [{ id: 'ra-after', url: file('after.jpg'), bounds: b, opacity: 1 }, ...(hasMasks() && st.showMask ? [{ id: 'ra-mask-a', url: file('mask_after.png'), bounds: b, opacity: 0.8, pixelated: true }] : [])];
+      map.extraRasters = [{ id: 'ra-before', url: file('before.jpg'), bounds: b, opacity: 1 }, ...(hasMasks() && st.showMask ? [{ id: 'ra-mask-b', url: file('mask_before.png'), bounds: b, opacity: 0.8, pixelated: true, cls: 'mask' }] : [])];
+      after.extraRasters = [{ id: 'ra-after', url: file('after.jpg'), bounds: b, opacity: 1 }, ...(hasMasks() && st.showMask ? [{ id: 'ra-mask-a', url: file('mask_after.png'), bounds: b, opacity: 0.8, pixelated: true, cls: 'mask' }] : [])];
       map.scene = { legend: [] }; after.scene = { legend: [] };
       tag('#ra-tag-before', 'Before', dateText(r.imagery.before.captured));
       tag('#ra-tag-after', 'After', dateText(r.imagery.after.captured));
-      key(hasMasks() && st.showMask ? [['rgb(0,200,215)', 'Predicted road (U-Net)']] : []);
+      key(hasMasks() && st.showMask ? [['rgb(190,190,190)', 'Predicted road (U-Net)']] : []);
       if (refit) requestAnimationFrame(() => { map._resize(); after._resize(); map.fit(false, box(r.bbox)); });
     } else {
       const b = r.imagery.bounds_wgs84;

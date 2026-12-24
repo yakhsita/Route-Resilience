@@ -65,3 +65,21 @@ def test_calculate_route_still_works_inside_local_study_area(monkeypatch):
 
     assert result["original_distance_m"] == 100
     assert result["reachable"] is True
+
+
+def test_nakkhu_flood_case_reroutes_on_the_nepal_graph():
+    """Case study: closing the flooded Nakkhu Khola Corridor Marg (Lalitpur, Sept 2024) forces a detour."""
+    from src.api.main import REGION_GRAPHS, RoadEdgesRequest, road_edges
+
+    if not REGION_GRAPHS["nakkhu"].exists():
+        pytest.skip("Nakkhu road graph not present")
+    road = road_edges(RoadEdgesRequest(road_name="Nakkhu Khola Corridor Marg", south=27.641, west=85.305,
+                                       north=27.664, east=85.315, region="nakkhu"))
+    assert len(road["edges"]) > 10
+    closed = [{"u": e["u"], "v": e["v"], "key": e["key"]} for e in road["edges"]]
+    result = calculate_route(RouteRequest(start=Location(lat=27.66, lon=85.3085), destination=Location(lat=27.645, lon=85.3112),
+                                          closed_edges=closed, region="nakkhu"))
+    assert result["reachable"]
+    assert result["alternative_distance_m"] > result["original_distance_m"] * 1.1
+    used = {f["properties"].get("road_name") for f in result["alternative_geometry"]["features"]}
+    assert "Nakkhu Khola Corridor Marg" not in used

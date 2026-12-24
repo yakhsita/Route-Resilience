@@ -158,3 +158,24 @@ def test_travel_mode_is_passed_to_the_router_and_sets_duration(monkeypatch, serv
     assert walk["duration_s"] == round(326 / (5 / 3.6))
     with pytest.raises(ValueError):
         service.plan({**ENDPOINTS, "mode": "helicopter"})
+
+
+def test_flow_tile_needs_key_proxies_once_and_checks_range(monkeypatch):
+    from core import tomtom_traffic
+    monkeypatch.setattr(tomtom_traffic, "_flow_cache", {})
+    monkeypatch.delenv("TOMTOM_API_KEY", raising=False)
+    assert tomtom_traffic.flow_tile(15, 23456, 15123) is None
+    calls = []
+
+    def fetch(url, timeout):
+        calls.append(url)
+        return BytesIO(b"\x89PNG tile")
+
+    monkeypatch.setenv("TOMTOM_API_KEY", "test-key")
+    monkeypatch.setattr(tomtom_traffic, "urlopen", fetch)
+    assert tomtom_traffic.flow_tile(15, 23456, 15123) == b"\x89PNG tile"
+    assert tomtom_traffic.flow_tile(15, 23456, 15123) == b"\x89PNG tile"
+    assert len(calls) == 1 and "/flow/relative0/15/23456/15123.png" in calls[0]
+    assert parse_qs(urlsplit(calls[0]).query)["key"] == ["test-key"]
+    with pytest.raises(ValueError):
+        tomtom_traffic.flow_tile(3, 8, 0)

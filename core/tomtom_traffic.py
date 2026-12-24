@@ -195,6 +195,38 @@ def set_key(key, remember=False, check=True):
     return key_status()
 
 
+FLOW_TILE = "https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png"
+FLOW_TTL = 120  # seconds; TomTom refreshes flow about every minute
+_flow_cache = {}
+_flow_lock = Lock()
+
+
+def flow_tile(z, x, y):
+    """Live traffic-flow tile (PNG, transparent except coloured roads), fetched with the server's key.
+
+    Returns None when no key is connected. Tiles are cached briefly so panning back and forth
+    does not spend the TomTom quota twice."""
+    key = os.environ.get("TOMTOM_API_KEY", "").strip()
+    if not key:
+        return None
+    if not (0 <= z <= 22 and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
+        raise ValueError("Tile out of range.")
+    now = time.time()
+    with _flow_lock:
+        hit = _flow_cache.get((z, x, y))
+        if hit and now - hit[0] < FLOW_TTL:
+            return hit[1]
+    url = FLOW_TILE.format(z=z, x=x, y=y) + "?" + urlencode({"key": key, "tileSize": 256})
+    with urlopen(url, timeout=8) as response:
+        png = response.read(2_000_000)
+    with _flow_lock:
+        if len(_flow_cache) > 600:
+            for k in [k for k, v in _flow_cache.items() if now - v[0] >= FLOW_TTL] or list(_flow_cache)[:200]:
+                _flow_cache.pop(k, None)
+        _flow_cache[(z, x, y)] = (now, png)
+    return png
+
+
 def clear_key():
     os.environ.pop("TOMTOM_API_KEY", None)
     if SECRETS.exists():

@@ -290,7 +290,7 @@
     plan: ['Route planner', 'Bengaluru · routes that avoid closures, accidents and floods'],
     report: ['Incident reports', 'Flag closures, flooding and accidents for review'],
     roads: ['City roads analyser', 'Any area: network resilience, critical roads and U-Net road extraction on dated imagery'],
-    cases: ['Case studies', 'Bengaluru disruptions compared on dated satellite imagery'],
+    cases: ['Case studies', 'Road disruptions in Bengaluru and Kathmandu on dated satellite imagery'],
     settings: ['Settings', ''],
     profile: ['Profile', ''],
   };
@@ -510,7 +510,7 @@
     el.innerHTML = html;
     $('#view-plan .workspace').classList.toggle('has-route', !!(res && !plan.loading && !plan.error));
     renderLive();
-    if (res && !plan.loading && !plan.error) loadRouteAnalysis(res.lower_risk); else { ra.key = null; ra.data = null; syncMask(); }
+    if (res && !plan.loading && !plan.error) loadRouteAnalysis(res.lower_risk); else { ra.key = null; ra.data = null; }
     renderRouteAnalysis();
     renderJourney();
     renderNav();
@@ -658,7 +658,7 @@
   });
 
   /* ----- route analysis: uses a finished City roads analysis that covers the route ----- */
-  const ra = { key: null, data: null, error: null, job: null, mask: false };
+  const ra = { key: null, data: null, error: null, job: null };
   async function loadRouteAnalysis(route, force) {
     const key = route.path.length + ':' + route.path[0] + ':' + route.path.at(-1);
     if (ra.key === key && !force) return;
@@ -669,7 +669,7 @@
       if (ra.key !== key) return;
       ra.data = r;
     } catch (error) { if (ra.key === key) ra.error = error.message; }
-    renderRouteAnalysis(); syncMask(); drawPlan();
+    renderRouteAnalysis(); drawPlan();
     if (ra.data && !ra.data.covered && ra.data.fits && !ra.job && !ra.autoTried?.has(key)) {
       (ra.autoTried ||= new Set()).add(key);
       analyseRouteArea();  // prepare the full analysis straight away; cached for next time
@@ -730,15 +730,22 @@
       if (plan.routes) loadRouteAnalysis(plan.routes.lower_risk, true);
     } catch (error) { ra.job = null; ra.error = error.message; renderRouteAnalysis(); }
   }
-  const maskBtn = $('[data-mask-for="plan"]');
-  function syncMask() {
-    const ok = !!(ra.data?.covered && ra.data.area.has_mask && ra.data.area.bounds_wgs84);
-    maskBtn.disabled = !ok;
-    if (!ok) ra.mask = false;
-    maskBtn.setAttribute('aria-pressed', String(ra.mask));
-    maskBtn.title = ok ? 'Predicted road mask (U-Net), newest imagery' : 'Analyse this route\'s area in the City roads analyser to get a road mask';
+
+  /* live traffic: a map layer you switch on and off, separate from the panels; works while navigating too */
+  const trafficBtn = $('#traffic-toggle');
+  let trafficOn = store.get('liveTraffic', false), trafficTimer = 0;
+  function syncTraffic() {
+    const ok = !!SN.tomtomConnected, on = ok && trafficOn;
+    trafficBtn.disabled = !ok;
+    trafficBtn.setAttribute('aria-pressed', String(on));
+    trafficBtn.title = !ok ? 'Connect a TomTom key in Settings to see live traffic'
+      : on ? 'Hide live traffic' : 'Show live traffic (TomTom) on the map';
+    [planMap, afterMap].forEach((m) => m.setTraffic(on));
+    clearInterval(trafficTimer);
+    if (on) trafficTimer = setInterval(() => { if (!document.hidden) [planMap, afterMap].forEach((m) => m.refreshTraffic()); }, 120000);
   }
-  maskBtn.addEventListener('click', () => { ra.mask = !ra.mask; syncMask(); drawPlan(); });
+  trafficBtn.addEventListener('click', () => { trafficOn = !trafficOn; store.set('liveTraffic', trafficOn); syncTraffic(); });
+  SN.syncTraffic = syncTraffic;
 
   function drawPlan() {
     const res = plan.routes, change = journey.active ? null : routeChange(res);
@@ -754,8 +761,6 @@
     });
     const liveOnly = liveIncidents().filter((i) => !incidents.some((x) => x.id === i.id)).map((i) => ({ label: i.label, closure: i.categories?.includes(8), categories: i.categories, path: i.path, id: i.id }));
     const nearRoute = (i) => res && i.path.some((p) => nearPath(res.lower_risk.path, { lat: p[0], lon: p[1] }, 60));
-    planMap.extraRasters = afterMap.extraRasters = ra.mask && ra.data?.area?.bounds_wgs84
-      ? [{ id: 'plan-mask', url: data.areas.file(ra.data.area.id, 'mask_after.png'), bounds: ra.data.area.bounds_wgs84, opacity: 0.75, pixelated: true }] : [];
     if (split) {
       planMap.scene = { ...common, route: { path: change.before }, closures: change.blocked, incidents: incidents.filter((i) => res.shortest.traffic_incident_ids?.includes(i.id)),
         legend: [['route', 'Original route'], ['closed', 'Blocked'], ['report', 'Report']], popup: plan.inspect?.popup, highlight: plan.inspect?.path };

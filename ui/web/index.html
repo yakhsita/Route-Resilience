@@ -173,7 +173,9 @@
               <span class="tool-sep"></span>
               <button class="tool" id="tool-reroute" type="button" title="Recalculate avoiding all open reports"><svg class="i i-sm" aria-hidden="true"><use href="#i-detour"/></svg><span>Avoid reported issues</span></button>
             </div>
-            <div class="map-topright"><button class="tool mask-toggle" type="button" data-mask-for="plan" aria-pressed="false" disabled aria-label="Predicted road mask (U-Net)" title="Predicted road mask (U-Net)"><svg class="i i-sm" aria-hidden="true"><use href="#i-ai"/></svg><span>Road mask</span></button>
+            <div class="map-topright">
+            <div class="traffic-key" aria-hidden="true"><i style="background:#2FB344"></i>Free<i style="background:#F59F00"></i>Slow<i style="background:#E03131"></i>Jammed</div>
+            <button class="tool mask-toggle traffic-toggle" id="traffic-toggle" type="button" aria-pressed="false" disabled aria-label="Live traffic" title="Connect a TomTom key in Settings to see live traffic"><svg class="i i-sm" aria-hidden="true"><use href="#i-traffic"/></svg><span>Live traffic</span></button>
             <div class="seg layer-ctl" data-basemap-for="plan" role="group" aria-label="Base map">
               <button type="button" data-v="streets">Streets</button><button type="button" data-v="satellite">Satellite</button>
             </div></div>
