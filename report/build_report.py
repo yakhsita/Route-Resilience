@@ -14,7 +14,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "report/Route_Resilience_Mini_Project_Report.docx"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "report/build/body.docx"
 FONT = "Times New Roman"
 TEXT_W = 5.27  # A4 width 8.27" minus 1.5" + 1.5" margins
 
@@ -216,65 +216,11 @@ def college_header(p_after=6):
     P("Computer Science & Engineering Programme", "Center", bold=True, size=12, after=p_after)
 
 
-# Cover page and certificate come from the college template (report/fill_cover.py) and are
-# placed in front of this document's PDF by report/finalize_in_word.ps1.
-front = doc.sections[0]
-page_numbers(front, "lowerRoman", start=1)
-
-H1("ACKNOWLEDGEMENT").paragraph_format.page_break_before = False
-for t in (
-    "The satisfaction that accompanies the successful completion of any task would be incomplete without mentioning the "
-    "people who made it possible. We take this opportunity to express our gratitude to everyone who supported us.",
-    "We express our sincere thanks to **{principal}**, Principal, Dr. Ambedkar Institute of Technology, for providing an "
-    "excellent environment and the facilities needed to carry out this project.",
-    "We are grateful to **{hos}**, Professor, School of Computer Science and Engineering (HOS), and to **{hop}**, "
-    "Professor and Head, Department of Computer Science and Engineering (HOP), for their encouragement and support.",
-    "We are deeply indebted to our guide, **{guide}**, {guide_desig}, for the "
-    "valuable guidance, constant supervision and constructive suggestions given throughout the project.",
-    "We thank the Mini-Project coordinators and all the teaching and non-teaching staff of the School of Computer Science "
-    "and Engineering for their help. We also acknowledge the OpenStreetMap contributors, Esri and its imagery providers, "
-    "and TomTom, whose open data and developer services made this work possible.",
-    "Finally, we thank our parents and friends for their moral support and encouragement.",
-):
-    P(t)
-P("", after=24)
-for name, key in AUTHORS:
-    P(f"{name}  ({{{key}}})", align=WD_ALIGN_PARAGRAPH.RIGHT, after=0)
-
-H1("ABSTRACT")
-for t in (
-    "Urban road networks in fast-growing cities such as Bengaluru are disrupted every day by accidents, waterlogging, "
-    "long-running construction and, in extreme cases, floods. Popular navigation services react to traffic speed, but they "
-    "do not explain why a route was changed, how fragile a neighbourhood's street network is, or how the physical road has "
-    "changed over the years.",
-    "This project presents **Route Resilience**, an installable web application that brings three capabilities together. "
-    "First, a disruption-aware route planner avoids community-reported hazards and live TomTom traffic incidents for walking, "
-    "cycling, two-wheeler and car trips, with turn-by-turn navigation and automatic re-planning. Second, a network "
-    "vulnerability analyser downloads the OpenStreetMap road network of any chosen area, samples 160 trips, closure-tests the "
-    "most-used road links and finds single points of failure. Third, a U-Net neural network, written from scratch and "
-    "trained on dated satellite imagery from Esri World Imagery Wayback, extracts roads at two capture dates and flags road "
-    "segments whose visibility has changed.",
-    "Tested on two Bengaluru neighbourhoods it never saw during training, the 1.8 million-parameter model reaches a relaxed "
-    "F1 score of 0.735 on 2026 imagery and 0.753 on 2013 imagery. Training on both old and new imagery raised the older-imagery "
-    "score from 0.655 to 0.753. Three case studies on real disruptions, the Ejipura flyover works in Bengaluru and the "
-    "September 2024 Nakkhu river flood in Lalitpur, Nepal, show detours of 21–55 % and a drop in model-observed road "
-    "visibility at every affected road. The application keeps working with a slow or missing internet connection, runs on "
-    "computers and phones, and passes all 183 automated tests.",
-):
-    P(t)
-P("**Keywords:** road network resilience, disruption-aware routing, graph vulnerability, U-Net, satellite imagery, "
-  "change detection, OpenStreetMap, progressive web application", after=0)
-
-P("TABLE OF CONTENTS", "FrontHead").paragraph_format.page_break_before = True
-add_field(doc.add_paragraph(), 'TOC \\o "1-2" \\h \\z \\u', "Right-click and choose Update Field to build the table of contents.")
-P("LIST OF FIGURES", "FrontHead").paragraph_format.page_break_before = True
-add_field(doc.add_paragraph(), 'TOC \\h \\z \\t "FigCap,1"', "Right-click and choose Update Field.")
-P("", after=12)
-P("LIST OF TABLES", "FrontHead")
-add_field(doc.add_paragraph(), 'TOC \\h \\z \\t "TabCap,1"', "Right-click and choose Update Field.")
-
-# ================================================================ main body, arabic page numbers
-body = doc.add_section(WD_SECTION.NEW_PAGE)
+# Cover page and certificate: college template (report/fill_cover.py).
+# Acknowledgements, abstract, contents and lists: department template (report/fill_front.py),
+# filled with the page numbers Word measures in this document (report/finalize_in_word.ps1).
+# This document is the report body, numbered from 1.
+body = doc.sections[0]
 page_numbers(body, "decimal", start=1)
 
 # ---------------------------------------------------------------- Chapter 1
@@ -390,7 +336,7 @@ P("Figure 4.1 shows the architecture. A single Python process serves both the RE
   "browser client contains five screens. The server contains the journey service for routing, the route-scoring logic, "
   "the network-resilience module and the area-analysis job that runs the imagery and U-Net pipeline. Long-running work runs "
   "in background threads, and the browser polls its progress.")
-figure("paper/fig/architecture.png", "Figure 4.1: System architecture of Route Resilience")
+figure("report/fig/architecture.png", "Figure 4.1: System architecture of Route Resilience")
 H2("4.2 Module Design")
 bullets([
     "**Route planner and navigation:** geocoding, route alternatives, hazard avoidance, live-traffic ranking and turn-by-turn guidance.",
@@ -621,7 +567,7 @@ for i, ref in enumerate([
     p.add_run(f"[{i}]\t{ref}")
 
 BORDER = ('<w:pgBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:offsetFrom="page">'
-          + "".join(f'<w:{e} w:val="twistedLines1" w:sz="18" w:space="24" w:color="5B9BD5"/>' for e in ("top", "left", "bottom", "right"))
+          + "".join(f'<w:{e} w:val="thickThinSmallGap" w:sz="24" w:space="24" w:color="404040"/>' for e in ("top", "left", "bottom", "right"))
           + '</w:pgBorders>')
 from docx.oxml import parse_xml
 for section in doc.sections:
@@ -630,5 +576,54 @@ for section in doc.sections:
     # schema order: pgBorders comes after pgMar and before pgNumType
     anchor = sp.find(qn("w:pgMar"))
     anchor.addnext(parse_xml(BORDER))
+# Give the body its own style names. When report/combine.ps1 appends this document to the college
+# templates, Word keeps the destination's definition of any style name both files share (such as
+# Normal), which would change this text's spacing and alignment.
+import copy as _copy
+RENAME = {"Normal": "RRBody", "Heading1": "RRHeading1", "Heading2": "RRHeading2", "Heading3": "RRHeading3",
+          "ListBullet": "RRListBullet", "ListNumber": "RRListNumber", "TableGrid": "RRTableGrid"}
+NAMES = {"RRBody": "RR Body", "RRHeading1": "RR Heading 1", "RRHeading2": "RR Heading 2", "RRHeading3": "RR Heading 3",
+         "RRListBullet": "RR List Bullet", "RRListNumber": "RR List Number", "RRTableGrid": "RR Table Grid"}
+styles_el = doc.styles.element
+for old, new in RENAME.items():
+    src = next(st for st in styles_el.findall(qn("w:style")) if st.get(qn("w:styleId")) == old)
+    cp = _copy.deepcopy(src); cp.set(qn("w:styleId"), new); cp.attrib.pop(qn("w:default"), None)
+    cp.find(qn("w:name")).set(qn("w:val"), NAMES[new])
+    for link in cp.findall(qn("w:link")):   # a linked character style would be taken from the destination
+        cp.remove(link)
+    styles_el.append(cp)
+for st in styles_el.findall(qn("w:style")):
+    for tag in ("w:basedOn", "w:next", "w:link"):
+        e = st.find(qn(tag))
+        if e is not None and e.get(qn("w:val")) in RENAME and st.get(qn("w:styleId")) not in RENAME:
+            e.set(qn("w:val"), RENAME[e.get(qn("w:val"))])
+body_el = doc.element.body
+for tag in ("w:pStyle", "w:tblStyle"):
+    for e in body_el.iter(qn(tag)):
+        if e.get(qn("w:val")) in RENAME:
+            e.set(qn("w:val"), RENAME[e.get(qn("w:val"))])
+for p_el in body_el.iter(qn("w:p")):
+    ppr = p_el.get_or_add_pPr()
+    if ppr.find(qn("w:pStyle")) is None:
+        ps = OxmlElement("w:pStyle"); ps.set(qn("w:val"), "RRBody"); ppr.insert(0, ps)
+# Bullets and numbers attached through a style are dropped when Word inserts the file: attach them directly.
+list_num = {}
+for st in styles_el.findall(qn("w:style")):
+    if st.get(qn("w:styleId")) in ("RRListBullet", "RRListNumber"):
+        num = st.find(qn("w:pPr")).find(qn("w:numPr")).find(qn("w:numId")).get(qn("w:val"))
+        list_num[st.get(qn("w:styleId"))] = num
+for p_el in body_el.iter(qn("w:p")):
+    ppr = p_el.find(qn("w:pPr")); ps = ppr.find(qn("w:pStyle")) if ppr is not None else None
+    if ps is not None and ps.get(qn("w:val")) in list_num and ppr.find(qn("w:numPr")) is None:
+        numpr = OxmlElement("w:numPr")
+        il = OxmlElement("w:ilvl"); il.set(qn("w:val"), "0"); numpr.append(il)
+        ni = OxmlElement("w:numId"); ni.set(qn("w:val"), list_num[ps.get(qn("w:val"))]); numpr.append(ni)
+        ps.addnext(numpr)
+# Same layout rules as the college templates (Word 2013), so pages measured here match the combined file.
+for cs in doc.settings.element.iter(qn("w:compatSetting")):
+    if cs.get(qn("w:name")) == "compatibilityMode":
+        cs.set(qn("w:val"), "15")
+import os as _os
+_os.makedirs(_os.path.dirname(OUT), exist_ok=True)
 doc.save(OUT)
 print("saved", OUT)

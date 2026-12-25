@@ -1,4 +1,4 @@
-# Report build intermediates, and the department template (it holds other students' sample details)
-report_body.pdf
-cover_certificate.pdf
+# Scratch folder used while building; deleted at the end of build.ps1
+build/
+# The department's cover/certificate template holds other students' sample details
 cover_template_original.docx

@@ -1,9 +1,10 @@
 """Fills the college's cover-page and certificate template for this project.
 Input: report/cover_template_original.docx (the department template, unchanged)
-Output: report/cover_certificate.docx
+Output: report/build/cover_certificate.docx
 """
 import copy, sys
 import docx
+import docx.oxml
 import docx.text.paragraph
 from docx.oxml.ns import qn
 from docx.table import Table
@@ -64,11 +65,37 @@ for cell, lines in zip(sig.rows[2].cells[:4], people):
 
 # ---- the longer title, third student and longer certificate need room:
 #      drop some empty spacer paragraphs, and the template's filled-in example (page 2: elements 31-60)
-spacers = [8, 10, 12, 64, 66, 71, 73]
+spacers = [8, 10, 12, 64, 66, 69, 71, 73, 75]
 assert all(not "".join(t.text or "" for t in els[i].iter(qn("w:t"))).strip() for i in spacers)
 for el in [els[i] for i in spacers] + els[31:61]:
     el.getparent().remove(el)
 
-docx.text.paragraph.Paragraph(els[61], d).paragraph_format.page_break_before = True  # certificate on its own page
-d.save("report/cover_certificate.docx")
-print("saved report/cover_certificate.docx")
+# ---- room to sign: space above the signature lines, and lines for the viva-voce examiners
+from docx.shared import Pt
+for cell in sig.rows[0].cells:
+    cell.paragraphs[0].paragraph_format.space_before = Pt(24)
+tabs = els[77].find(qn("w:pPr")).find(qn("w:tabs"))
+for i, n in ((78, "1."), (80, "2.")):
+    ppr = els[i].find(qn("w:pPr"))
+    if ppr is None:
+        ppr = docx.oxml.OxmlElement("w:pPr"); els[i].insert(0, ppr)
+    if tabs is not None and ppr.find(qn("w:tabs")) is None:
+        ppr.append(copy.deepcopy(tabs))
+    set_runs(els[i], [f"{n} __________________________\t__________________"])
+    docx.text.paragraph.Paragraph(els[i], d).paragraph_format.space_before = Pt(10)
+els[79].getparent().remove(els[79])  # blank line between the two examiner lines (spacing replaces it)
+
+# Cover keeps the college's blue border; the certificate gets the report's grey border.
+# A section break after the cover (a copy of the document's section properties) separates the two.
+final_sect = d.element.body.find(qn("w:sectPr"))
+cover_sect = copy.deepcopy(final_sect)
+ppr = els[30].find(qn("w:pPr"))
+if ppr is None:
+    ppr = docx.oxml.OxmlElement("w:pPr"); els[30].insert(0, ppr)
+ppr.append(cover_sect)
+for side in final_sect.find(qn("w:pgBorders")):
+    # the template's art border ignores colour, so use a plain double line in dark grey
+    side.set(qn("w:val"), "thickThinSmallGap"); side.set(qn("w:sz"), "24")
+    side.set(qn("w:color"), "404040"); side.attrib.pop(qn("w:themeColor"), None)
+d.save("report/build/cover_certificate.docx")
+print("saved report/build/cover_certificate.docx")

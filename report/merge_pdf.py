@@ -1,8 +1,9 @@
-"""Puts the college cover page and certificate in front of the report body: one PDF for submission."""
-import os, pymupdf
-os.makedirs("Paper_and_Report", exist_ok=True)
+"""Joins cover + certificate, front matter and report body into the single report PDF."""
+import pymupdf
 out = pymupdf.open()
-for part in ("report/cover_certificate.pdf", "report/report_body.pdf"):
-    out.insert_pdf(pymupdf.open(part))
+for part in ("cover_certificate", "front_matter", "body"):
+    out.insert_pdf(pymupdf.open(f"report/build/{part}.pdf"))
+out.set_metadata({"title": "Route Resilience: Mini-Project Report",
+                  "author": "Yakhsita Hansdah, Sinchana Narasimha Murthy, Dhanyashree G M"})
 out.save("Paper_and_Report/Route_Resilience_Mini_Project_Report.pdf", garbage=3, deflate=True)
-print("pages:", len(out))
+print("report:", len(out), "pages -> Paper_and_Report/Route_Resilience_Mini_Project_Report.pdf")
