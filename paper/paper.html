@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Route Resilience: Disruption-Aware Urban Routing with Network Vulnerability Analysis and Multi-Temporal U-Net Road Extraction</title>
+<style>
+  @page { size: Letter; margin: 0.75in 0.625in 1in 0.625in; }
+  html { font-family: "Times New Roman", Times, serif; font-size: 10pt; color: #000; }
+  body { margin: 0; }
+  h1.title { font-size: 24pt; font-weight: normal; text-align: center; margin: 0 0 14pt; line-height: 1.15; }
+  .authors { display: flex; justify-content: space-around; text-align: center; margin-bottom: 16pt; font-size: 10pt; line-height: 1.25; }
+  .authors .a { width: 32%; }
+  .authors .name { font-size: 11pt; }
+  .authors i { font-style: italic; }
+  .cols { column-count: 2; column-gap: 0.25in; text-align: justify; hyphens: auto; line-height: 1.17; }
+  p { margin: 0; text-indent: 1em; }
+  p.noind, h2 + p, h3 + p { text-indent: 0; }
+  .abstract, .keywords { font-size: 9pt; font-weight: bold; text-indent: 0; margin-bottom: 6pt; line-height: 1.15; }
+  .abstract i, .keywords i { font-style: italic; }
+  h2 { font-size: 10pt; font-weight: normal; font-variant: small-caps; text-align: center; margin: 10pt 0 4pt; break-after: avoid; }
+  h3 { font-size: 10pt; font-weight: normal; font-style: italic; margin: 6pt 0 3pt; break-after: avoid; }
+  figure { margin: 6pt 0; break-inside: avoid; text-align: center; }
+  figure img { width: 100%; max-width: 100%; display: block; margin: 0 auto; }
+  figure, table, .tcap { box-sizing: border-box; max-width: 100%; }
+  .cols { overflow-wrap: break-word; }
+  ol.refs li::marker { content: "[" counter(list-item) "] "; }
+  figure.wide { column-span: all; margin: 4pt 0 10pt; }
+  figcaption { font-size: 8pt; text-align: justify; margin-top: 3pt; line-height: 1.15; }
+  .tcap { font-size: 8pt; text-align: center; font-variant: small-caps; margin: 8pt 0 3pt; line-height: 1.2; break-after: avoid; }
+  table { border-collapse: collapse; width: 99%; table-layout: auto; font-size: 8pt; margin-bottom: 8pt; break-inside: avoid; }
+  th, td { border: 0.5pt solid #000; padding: 1.5pt 3pt; text-align: center; vertical-align: middle; }
+  td.l, th.l { text-align: left; }
+  td { white-space: nowrap; } td.l { white-space: normal; }
+  .eq { display: flex; align-items: center; margin: 5pt 0; text-indent: 0; }
+  .eq .m { flex: 1; text-align: center; font-style: italic; }
+  .eq .n { width: 2.2em; text-align: right; font-style: normal; }
+  .m .r { font-style: normal; }
+  .tbl { break-inside: avoid; page-break-inside: avoid; display: inline-block; width: 100%; }
+  ul { margin: 2pt 0 2pt 0; padding-left: 1.4em; }
+  li { margin: 0 0 1pt; }
+  ol.refs { font-size: 8pt; padding-left: 2.2em; margin: 0; line-height: 1.15; text-align: left; }
+  ol.refs li { margin-bottom: 2pt; }
+  sup, sub { font-size: 70%; line-height: 0; }
+  code { font-family: "Courier New", monospace; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+
+<h1 class="title">Route Resilience: Disruption-Aware Urban Routing with Network Vulnerability Analysis and Multi-Temporal U-Net Road Extraction</h1>
+
+<div class="authors">
+  <div class="a"><span class="name">Sinchana Narasimha Murthy</span><br><i>Dept. of [Department]</i><br><i>[Institution Name]</i><br>Bengaluru, India<br>[email address]</div>
+  <div class="a"><span class="name">Dhanyashree G M</span><br><i>Dept. of [Department]</i><br><i>[Institution Name]</i><br>Bengaluru, India<br>[email address]</div>
+  <div class="a"><span class="name">Yakhsita Hansdah</span><br><i>Dept. of [Department]</i><br><i>[Institution Name]</i><br>Bengaluru, India<br>[email address]</div>
+</div>
+
+<div class="cols">
+
+<p class="abstract"><i>Abstract</i>&mdash;Urban road networks in fast-growing cities such as Bengaluru are disrupted daily by accidents, waterlogging, long-running construction and, in extreme cases, floods. Conventional navigation services react to traffic speed but say little about how fragile a neighbourhood's street network is, or how the physical road has changed over time. This paper presents <i>Route Resilience</i>, an open, installable web application that combines three capabilities: (i) disruption-aware routing that avoids community-reported hazards and live traffic incidents for walking, cycling, two-wheeler and car trips; (ii) a network vulnerability analyser that, for any user-chosen area, samples origin&ndash;destination trips on the OpenStreetMap graph, closure-tests the most-used links and detects single points of failure; and (iii) a from-scratch U-Net trained on dated satellite imagery that extracts roads at two capture dates and flags road segments whose visibility has changed. Trained on six Bengaluru neighbourhoods and tested on two unseen ones, the 1.8&nbsp;M-parameter model reaches a relaxed F1 of 0.735 on 2026 imagery and 0.753 on 2013 imagery; including older captures in training raised older-imagery F1 from 0.655 to 0.753. Three case studies on real disruptions&mdash;the Ejipura flyover works in Bengaluru and the September 2024 Nakkhu river flood in Lalitpur, Nepal&mdash;show detour costs of 21&ndash;55% and drops in model-observed road visibility at every affected corridor. The system degrades gracefully without internet access, and is validated by 183 automated tests.</p>
+
+<p class="keywords"><i>Index Terms</i>&mdash;road network resilience, disaster-aware routing, graph vulnerability, semantic segmentation, U-Net, satellite imagery, change detection, OpenStreetMap, progressive web application</p>
+
+<h2>I. Introduction</h2>
+<p>Road disruptions in Indian metropolitan areas are frequent and long-lived. A single flyover project may occupy a carriageway for years, monsoon waterlogging closes underpasses within hours, and minor accidents propagate congestion across dense residential grids. Commercial navigation services adapt to measured traffic speed, but they do not tell a traveller <i>why</i> a route was changed, nor do they give planners a view of which links a neighbourhood depends on.</p>
+<p>Three questions motivate this work. First, given open hazard reports and live incidents, what is the best route for a particular mode of travel, and what did avoiding the hazard cost? Second, for an arbitrary area, which road links carry the most trips, and which closures would disconnect parts of the network or force long detours? Third, can freely available dated satellite imagery reveal where the physical road has changed&mdash;for example under a new elevated deck or after a flood&mdash;without being told where to look?</p>
+<p><i>Route Resilience</i> answers these questions in one application that runs on a laptop and installs on a phone. The contributions of this paper are:</p>
+<ul>
+  <li>a disruption-aware routing pipeline with a three-level fallback (OSRM, Valhalla, offline Dijkstra) that ranks alternatives by closures first and then by distance plus a per-incident penalty;</li>
+  <li>an area-agnostic network vulnerability analysis based on trip sampling, link-usage counting, closure testing and bridge detection, with edge-effect buffering;</li>
+  <li>a lightweight U-Net for road extraction trained on multi-temporal Esri Wayback imagery with OpenStreetMap-derived labels, and a phase-correlation-based per-segment change detector;</li>
+  <li>an evaluation on two held-out neighbourhoods and three documented real-world disruptions, including a cross-country flood case.</li>
+</ul>
+
+<h2>II. Related Work</h2>
+<p><i>Road network vulnerability.</i> Jenelius <i>et al.</i> [1] define link importance and exposure through the increase in travel cost when a link is removed, and Mattsson and Jenelius [2] survey vulnerability and resilience research for transport systems. Betweenness centrality [3] is widely used as a proxy for link importance, while bridges of a graph [4] identify links whose loss disconnects the network. OSMnx [5] made it practical to build analysable street graphs from OpenStreetMap [6]. Our analyser follows the closure-based definition of [1], but samples trips to remain interactive on arbitrary areas.</p>
+<p><i>Road extraction from imagery.</i> Mnih and Hinton [7] first learned road detectors from aerial images using map-derived labels. Encoder&ndash;decoder networks then became standard: the U-Net [8], its residual variant for roads [9] and D-LinkNet [10], winner of the DeepGlobe road challenge [11]. These works evaluate a single image date; we train on two capture dates per area to reduce the sensor and season domain gap, and use the model to compare dates.</p>
+<p><i>Routing.</i> Shortest paths are computed with Dijkstra's algorithm [12]; OSRM [13] offers fast routing on OpenStreetMap data. Production navigation systems incorporate live traffic, but rarely expose network fragility or imagery evidence to the user, which is the gap this system addresses.</p>
+
+<h2>III. System Overview</h2>
+<p>Fig.&nbsp;1 shows the architecture. A single Python process (<code>web_app.py</code>, standard-library HTTP server) serves both the REST API and a framework-free JavaScript front end with a hand-written SVG map engine. Long-running work, such as area analysis, runs in background jobs whose progress the browser polls step by step. The front end is a Progressive Web App (PWA) with a service worker, so it can be installed on Android and iOS home screens.</p>
+
+<figure class="wide">
+  <img src="fig/architecture.png" alt="System architecture">
+  <figcaption>Fig. 1. Architecture of Route Resilience. Client screens call a single Python server; routing, scoring, network analysis and the imagery/U-Net pipeline draw on OpenStreetMap, TomTom, Esri Wayback and a locally trained model.</figcaption>
+</figure>
+
+<p>The application exposes five user-facing modules: a route planner with turn-by-turn navigation, community incident reports, a city roads analyser, case studies, and safety tools (SOS dialling and live location sharing with guardians). A design principle throughout is <i>graceful degradation</i>: without internet the planner falls back to a packed Bengaluru main-road network, place search falls back to a built-in gazetteer of 100 places, and without PyTorch the analyser still completes the network analysis and marks the imagery steps as skipped with the reason.</p>
+
+<h2>IV. Methodology</h2>
+
+<h3>A. Disruption-Aware Routing</h3>
+<p>For a start, destination and travel mode <i>m</i> &isin; {walk, bicycle, two-wheeler, car}, the journey service requests route alternatives from OSRM, then Valhalla, and finally an offline Dijkstra router on a stored main-road graph. Every open community report, confirmed or not, is treated as an obstacle: if the preferred route passes within a buffer of a report, the router is asked again with avoidance polygons around it, and the result is re-checked.</p>
+<p>Live TomTom incidents are matched to each candidate route <i>r</i> by geometric proximity. Routes are ranked lexicographically: first by the number of matched road closures <i>K</i>(<i>r</i>), then by the penalised length</p>
+<div class="eq"><div class="m">C(r) = L(r) + &Sigma;<sub>k&isin;I(r)</sub> c<sub>k</sub>,</div><span class="n">(1)</span></div>
+<p class="noind">where <i>L</i>(<i>r</i>) is route length in metres and <i>I</i>(<i>r</i>) the matched incidents. The penalty <i>c<sub>k</sub></i> is 500&nbsp;m for an accident, 700&nbsp;m for flooding and 120&middot;<i>&delta;<sub>k</sub></i>&nbsp;m for a jam of TomTom delay magnitude <i>&delta;<sub>k</sub></i>. Severe incidents trigger an explicit detour request. Travel times are bounded below by typical city speeds of 5, 14, 24 and 20&nbsp;km/h for the four modes. During navigation, the route is re-planned every 50&nbsp;m of movement and whenever the incident picture near the route changes (polled each minute).</p>
+
+<h3>B. Network Vulnerability Analysis</h3>
+<p>For a centre point and radius <i>R</i> &isin; {600, 1000, 1500}&nbsp;m, the analyser downloads OpenStreetMap roads (motorway to residential plus link roads; service roads and footpaths excluded) for the circle plus a 500&nbsp;m buffer. The buffer prevents roads at the edge from being mistaken for dead ends; only links inside the circle are reported. The undirected largest connected component <i>G</i>&nbsp;=&nbsp;(<i>V</i>,&nbsp;<i>E</i>) is retained.</p>
+<p><i>Trip sampling and link usage.</i> We sample <i>N</i>&nbsp;=&nbsp;160 origin&ndash;destination pairs of junctions at least 400&nbsp;m apart and route each by length. The usage <i>u<sub>e</sub></i> of link <i>e</i> is the number of shortest paths that traverse it&mdash;a sampled estimate of edge betweenness [3].</p>
+<p><i>Closure test.</i> The 12 most-used links are removed one at a time and the trips that used them are re-routed. For a closed link <i>e</i> with affected trips <i>T<sub>e</sub></i>, the mean detour is</p>
+<div class="eq"><div class="m">D<sub>e</sub> = <span class="r">100</span> &middot; (1/|T<sub>e</sub>|) &Sigma;<sub>t&isin;T<sub>e</sub></sub> (d&prime;<sub>t</sub> &minus; d<sub>t</sub>) / d<sub>t</sub>,</div><span class="n">(2)</span></div>
+<p class="noind">where <i>d<sub>t</sub></i> and <i>d&prime;<sub>t</sub></i> are trip lengths before and after closure. Trips with no remaining path are counted as cut off; <i>robustness</i> is the share of sampled trips still possible after the worst single closure.</p>
+<p><i>Single points of failure.</i> A link is a single point of failure if it is a bridge of <i>G</i> [4] and its removal isolates at least 250&nbsp;m of road. We also report road length, intersection density, dead ends, link&ndash;node ratio and circuity. An earlier, directed variant of this analysis on the full Koramangala graph (2,109 intersections, 5,315 directed segments) closed individual one-way edges while preserving the reverse direction, which matters in a city with many one-way streets.</p>
+
+<h3>C. U-Net Road Extraction</h3>
+<p><i>Data.</i> Imagery comes from Esri World Imagery Wayback, which archives every basemap release since 2014. For each area we query the capture date, sensor and resolution from Esri's metadata service, screen releases for cloud (the fraction of large, bright, colourless blobs) and export a georeferenced mosaic at zoom 17 (&asymp;1.16&nbsp;m/px in Bengaluru, EPSG:3857). Labels are drawn from OpenStreetMap centrelines at typical carriageway widths per class (e.g., 12&nbsp;m primary, 6&nbsp;m residential), with a 2&nbsp;px ignore band at label edges to absorb width uncertainty.</p>
+<p><i>Splits.</i> Training uses Koramangala, Jayanagar, Indiranagar, Malleshwaram, HSR Layout and Rajajinagar; each contributes its newest image (8&nbsp;Jan&nbsp;2026, 0.5&nbsp;m) and its oldest clear capture (11&nbsp;Jan&nbsp;2013, WorldView-2). The eastern 20% strip of each training area is held out for validation (epoch and threshold selection). BTM Layout and Basavanagudi are reserved for testing and are never seen during training or threshold selection.</p>
+<p><i>Model and training.</i> The U-Net [8] has four levels, 16 base channels, bilinear up-sampling and one output logit (1.8&nbsp;M parameters). It is trained on random 256&nbsp;px crops with flips, rotations and colour jitter, using the sum of binary cross-entropy and Dice loss [14]:</p>
+<div class="eq"><div class="m">&#8466; = &#8466;<sub>BCE</sub> + 1 &minus; (2&Sigma;<sub>i</sub> p<sub>i</sub>y<sub>i</sub> + &epsilon;) / (&Sigma;<sub>i</sub> p<sub>i</sub> + &Sigma;<sub>i</sub> y<sub>i</sub> + &epsilon;),</div><span class="n">(3)</span></div>
+<p class="noind">with AdamW [15] and a one-cycle learning-rate schedule [16], for 18 epochs of 320 crops (batch 8) on a laptop CPU in 23&nbsp;minutes using PyTorch [17]. Inference tiles the image into 256&nbsp;px windows with 32&nbsp;px overlap and linear blending.</p>
+<p><i>Metrics.</i> Because OSM label widths are approximate, we report relaxed precision and recall [7] with a tolerance of &plusmn;3&nbsp;px (&asymp;3.5&nbsp;m) alongside pixel IoU. A predicted pixel counts as correct if a label pixel lies within the tolerance, and vice versa for recall.</p>
+
+<h3>D. Multi-Temporal Change Detection</h3>
+<p>Wayback captures from different sensors are offset by several metres. We estimate the translation between the two dates by phase correlation [18] of edge images: with Fourier transforms <i>F</i><sub>1</sub>, <i>F</i><sub>2</sub>, the shift is the peak of &#8497;<sup>&minus;1</sup>[<i>F</i><sub>1</sub><i>F</i><sub>2</sub><sup>*</sup>&nbsp;/&nbsp;|<i>F</i><sub>1</sub><i>F</i><sub>2</sub><sup>*</sup>|], and the older image is shifted accordingly. Each OSM link is then sampled every 2&nbsp;px and its <i>visibility</i> on each date is the fraction of samples where the model predicts road. Links are labelled <i>newly visible</i> (&ge;50% now, &lt;25% before), <i>no longer visible</i> (the reverse), <i>visible in both</i>, <i>not detected</i> (both &lt;25%) or <i>partial</i>. Flags are deliberately treated as observations to check, not as closures: a deck, tree canopy, shadows or a sensor change can hide a road that remains open.</p>
+
+<h2>V. Implementation</h2>
+<p>The server uses NetworkX [19] for graphs, Shapely and pyproj for geometry, and SQLite for reports, accounts and sessions. The front end is vanilla JavaScript with CSS design tokens for light and dark themes and three responsive layouts (desktop, tablet and phone with a bottom tab bar). Area-analysis results are stored as images with a JSON georeferencing sidecar, so a saved analysis opens instantly offline. Downloads from the public Overpass API are gzip-compressed, retried across mirrors, cached, and fail fast when no network is present, after which any earlier download or the shipped road data is used.</p>
+<p>Security follows standard practice: PBKDF2-SHA256 password hashing with 600k iterations, session tokens stored as SHA-256 hashes in <code>HttpOnly; SameSite=Strict</code> cookies, refusal of cross-origin POSTs, a 1&nbsp;MB body limit, and a TomTom API key that never leaves the server. Live-location shares use 128-bit random tokens, expire after three hours and are updated only by their owner every 15&nbsp;s. The test suite has 183 offline tests using synthetic graphs, mocked incident feeds and temporary databases.</p>
+
+<figure>
+  <img src="../doc/screenshots/01-planner-reroute.png" alt="Route planner">
+  <figcaption>Fig. 2. Route planner after a reroute: before/after maps, route analysis (original vs. alternative, critical roads used, U-Net visibility) and live traffic along the route.</figcaption>
+</figure>
+
+<h2>VI. Results</h2>
+
+<h3>A. Network Vulnerability of Koramangala</h3>
+<p>Table&nbsp;I summarises the analyser's output for a 1&nbsp;km radius around Koramangala. The grid is dense (223 intersections/km<sup>2</sup>) and redundant: after the worst single closure every sampled trip remained possible. The cost of closure is therefore detour rather than disconnection. The most critical link, a 42&nbsp;m segment of Sri Rama Temple Road used by 41 of the 160 sampled trips, forces a mean detour of 25.6% on those trips and 110.8% in the worst case. Ten bridges qualify as single points of failure; the largest, a 112&nbsp;m residential link, isolates 5.7&nbsp;km of road and 64 junctions behind it. In the directed analysis over 100 sampled journeys and 50 evaluated edges, only three edges disconnected any journey, while the costliest closure added 10.3&nbsp;km of total travel across the sample (Fig.&nbsp;3).</p>
+
+<div class="tbl"><div class="tcap">Table I<br>Network Analysis, Koramangala (1&nbsp;km radius)</div>
+<table>
+  <tr><th class="l">Metric</th><th>Value</th><th class="l">Metric</th><th>Value</th></tr>
+  <tr><td class="l">Road length</td><td>93.8 km</td><td class="l">Sampled trips</td><td>160</td></tr>
+  <tr><td class="l">Intersections</td><td>891</td><td class="l">Links closure-tested</td><td>12</td></tr>
+  <tr><td class="l">Road segments</td><td>1,498</td><td class="l">Robustness</td><td>100%</td></tr>
+  <tr><td class="l">Dead ends</td><td>175</td><td class="l">Worst mean detour</td><td>25.6%</td></tr>
+  <tr><td class="l">Link&ndash;node ratio</td><td>1.34</td><td class="l">Worst single-trip detour</td><td>110.8%</td></tr>
+  <tr><td class="l">Circuity</td><td>1.31</td><td class="l">Single points of failure</td><td>10</td></tr>
+</table></div>
+
+<figure>
+  <img src="fig/impact_heatmaps.png" alt="Closure impact heatmaps">
+  <figcaption>Fig. 3. Simulated directed road-closure impact on the Koramangala graph: (A) share of sampled journeys disconnected and (B) total additional travel distance when each evaluated edge is closed. Grey edges were not evaluated.</figcaption>
+</figure>
+
+<h3>B. Road Segmentation</h3>
+<p>Table&nbsp;II reports test results on the two held-out neighbourhoods at the validation-selected threshold of 0.35. A first model trained on 2026 imagery only reached a relaxed F1 of 0.746 on 2026 imagery but just 0.655 on 2013 imagery: it over-predicted road on the older sensor, finding 34% road pixels in Koramangala in 2013 against 20% in 2026. Adding each area's older capture to training raised older-imagery F1 to 0.753 at the cost of 0.011 on the newest imagery, giving a model that is usable on both dates&mdash;a precondition for comparing them. Fig.&nbsp;4 shows the training curve; the best validation epoch was 14.</p>
+
+<div class="tbl"><div class="tcap">Table II<br>U-Net Test Results (BTM Layout, Basavanagudi)</div>
+<table>
+  <tr><th class="l">Training data</th><th>Test date</th><th>Rel. F1</th><th>Rel. P</th><th>Rel. R</th><th>IoU</th></tr>
+  <tr><td class="l" rowspan="2">Newest + older</td><td>2026</td><td><b>0.735</b></td><td>0.679</td><td>0.801</td><td>0.351</td></tr>
+  <tr><td>2013</td><td><b>0.753</b></td><td>0.710</td><td>0.802</td><td>0.388</td></tr>
+  <tr><td class="l" rowspan="2">Newest only</td><td>2026</td><td>0.746</td><td>0.676</td><td>0.834</td><td>0.363</td></tr>
+  <tr><td>2013</td><td>0.655</td><td>0.546</td><td>0.818</td><td>0.293</td></tr>
+</table></div>
+
+<figure>
+  <img src="fig/training_curve.png" alt="Training curve">
+  <figcaption>Fig. 4. Training loss and validation relaxed F1 per epoch. The checkpoint from epoch 14 was kept.</figcaption>
+</figure>
+
+<p>On the 1&nbsp;km Koramangala area, co-registration estimated a 3.3&nbsp;m shift between 2013 and 2026. Of 1,425 links, 793 were visible on both dates, 45 became visible, 64 stopped being visible, 102 were not detected and 421 were partial. Predicted road area fell from 26.1% to 21.6% of the image; given the sensor caveat above, such a site-wide shift is more likely due to imaging differences than to real loss of road, which is why per-link flags rather than totals are reported. Fig.&nbsp;5 shows the analyser's imagery view.</p>
+
+<figure>
+  <img src="../doc/screenshots/07-analyser-imagery.png" alt="Analyser imagery">
+  <figcaption>Fig. 5. City roads analyser: U-Net road masks (cyan) on 11 Jan 2013 and 8 Jan 2026 imagery, with swipe comparison, capture metadata and agreement with OSM.</figcaption>
+</figure>
+
+<h3>C. Case Studies</h3>
+<p>Three road disruptions documented in news reports were reproduced on dated imagery (Table&nbsp;III, Fig.&nbsp;6). In each case the affected road is modelled as fully closed in both directions and the trip is re-routed on the OSM graph; the U-Net is then run on a 600&nbsp;m circle around the site without being told where the change is.</p>
+<ul>
+  <li><i>Case 1: Mahayogi Vemana Road, Bengaluru.</i> The Ejipura&ndash;Kendriya Sadan elevated corridor, under construction since 2017 [20], now runs above the road. Closing it lengthens the Sony World Junction &rarr; Kendriya Sadan trip from 1.72 to 2.66&nbsp;km (+55%).</li>
+  <li><i>Case 2: Inner Ring Road at Sony World Junction.</i> The same corridor lifts over the junction; the Koramangala 4th Block &rarr; Ejipura trip grows from 1.10 to 1.44&nbsp;km (+32%).</li>
+  <li><i>Case 3: Nakkhu Khola Corridor Marg, Lalitpur, Nepal.</i> On 27&ndash;28 September 2024 record rainfall caused the Nakkhu river to overtop its banks, burying the corridor road under water and mud [21]. On a separate 2,315-intersection graph, the Naya Nagar &rarr; Kantipur Colony trip grows from 2.35 to 2.84&nbsp;km (+21%).</li>
+</ul>
+
+<div class="tbl"><div class="tcap">Table III<br>Case Study Results</div>
+<table>
+  <tr><th class="l">Case</th><th>Imagery</th><th>Trip (km)</th><th>Detour</th><th>Road visible</th></tr>
+  <tr><td class="l">1. Mahayogi Vemana Rd</td><td>2016&rarr;2026</td><td>1.72&rarr;2.66</td><td>+55%</td><td>66%&rarr;51%</td></tr>
+  <tr><td class="l">2. Inner Ring Rd</td><td>2016&rarr;2026</td><td>1.10&rarr;1.44</td><td>+32%</td><td>55%&rarr;37%</td></tr>
+  <tr><td class="l">3. Nakkhu Corridor</td><td>2024&rarr;2025</td><td>2.35&rarr;2.84</td><td>+21%</td><td>31%&rarr;25%</td></tr>
+</table></div>
+
+<figure>
+  <img src="fig/case_studies.png" alt="Case study results">
+  <figcaption>Fig. 6. Case studies: (a) baseline and rerouted trip length; (b) share of the affected road seen by the U-Net before and after the disruption (the &ldquo;Road visible&rdquo; column of Table III, before&rarr;after).</figcaption>
+</figure>
+
+<p>Both Bengaluru roads now under the elevated deck lose visibility, and the independent 1&nbsp;km Koramangala analysis (2013 vs. 2026) listed the same stretches among its &ldquo;no longer visible&rdquo; links: Inner Ring Road near Sony World Junction fell from 100% to 0% visibility and Mahayogi Vemana Road from 91% to 16%. At Nakkhu the model operates outside the city it was trained on and agrees much less with OSM (relaxed F1 0.39 vs. &asymp;0.74 in Bengaluru), so its small drop is consistent with debris and bank scour but is weak evidence; that case rests chiefly on the news record and the reroute. It nevertheless demonstrates that the method transfers to a new city with only a stored road graph and dated imagery.</p>
+
+<h2>VII. Discussion and Limitations</h2>
+<p>The segmentation labels come from OpenStreetMap, so the model learns&mdash;and is scored against&mdash;OSM's notion of a road; roads built after the older capture are labelled as road on it. At 1.16&nbsp;m/px, lanes under tree canopy are often missed and large paved areas can be predicted as road. Predicted masks are not converted into a routable graph; routing always uses OSM. Live data is only as complete as the TomTom feed and community reports, and an empty feed does not imply that all roads are open. Travel times use typical city speeds rather than live speeds, and case-study closures are modelled as full closures, which is a worst case. Finally, the after image for Nakkhu was captured four months after the flood, the first clear capture in the archive.</p>
+
+<h2>VIII. Conclusion and Future Work</h2>
+<p>Route Resilience joins three usually separate views of an urban road network&mdash;live disruption-aware routing, structural vulnerability, and imagery evidence of physical change&mdash;in a single installable application that works under poor connectivity. Training on multi-date imagery made a small CPU-trained U-Net usable across a 13-year sensor gap, and per-link visibility change independently highlighted the corridors affected by real construction. Future work includes fine-tuning on imagery from other cities to improve transfer, flood-extent segmentation from synthetic aperture radar, converting predicted masks into graphs to detect unmapped roads, and validating closure-based criticality against recorded traffic diversions.</p>
+
+<h2>Acknowledgment</h2>
+<p class="noind">The authors thank the OpenStreetMap contributors for map data (ODbL), Esri and its imagery providers for the World Imagery Wayback archive, and TomTom for developer access to its Traffic Incidents API.</p>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>E. Jenelius, T. Petersen, and L.-G. Mattsson, &ldquo;Importance and exposure in road network vulnerability analysis,&rdquo; <i>Transp. Res. Part A: Policy Pract.</i>, vol. 40, no. 7, pp. 537&ndash;560, 2006.</li>
+  <li>L.-G. Mattsson and E. Jenelius, &ldquo;Vulnerability and resilience of transport systems&mdash;A discussion of recent research,&rdquo; <i>Transp. Res. Part A: Policy Pract.</i>, vol. 81, pp. 16&ndash;34, 2015.</li>
+  <li>L. C. Freeman, &ldquo;A set of measures of centrality based on betweenness,&rdquo; <i>Sociometry</i>, vol. 40, no. 1, pp. 35&ndash;41, 1977.</li>
+  <li>R. E. Tarjan, &ldquo;A note on finding the bridges of a graph,&rdquo; <i>Inf. Process. Lett.</i>, vol. 2, no. 6, pp. 160&ndash;161, 1974.</li>
+  <li>G. Boeing, &ldquo;OSMnx: New methods for acquiring, constructing, analyzing, and visualizing complex street networks,&rdquo; <i>Comput. Environ. Urban Syst.</i>, vol. 65, pp. 126&ndash;139, 2017.</li>
+  <li>M. Haklay and P. Weber, &ldquo;OpenStreetMap: User-generated street maps,&rdquo; <i>IEEE Pervasive Comput.</i>, vol. 7, no. 4, pp. 12&ndash;18, 2008.</li>
+  <li>V. Mnih and G. E. Hinton, &ldquo;Learning to detect roads in high-resolution aerial images,&rdquo; in <i>Proc. Eur. Conf. Comput. Vis. (ECCV)</i>, 2010, pp. 210&ndash;223.</li>
+  <li>O. Ronneberger, P. Fischer, and T. Brox, &ldquo;U-Net: Convolutional networks for biomedical image segmentation,&rdquo; in <i>Proc. MICCAI</i>, 2015, pp. 234&ndash;241.</li>
+  <li>Z. Zhang, Q. Liu, and Y. Wang, &ldquo;Road extraction by deep residual U-Net,&rdquo; <i>IEEE Geosci. Remote Sens. Lett.</i>, vol. 15, no. 5, pp. 749&ndash;753, 2018.</li>
+  <li>L. Zhou, C. Zhang, and M. Wu, &ldquo;D-LinkNet: LinkNet with pretrained encoder and dilated convolution for high resolution satellite imagery road extraction,&rdquo; in <i>Proc. IEEE CVPR Workshops</i>, 2018, pp. 182&ndash;186.</li>
+  <li>I. Demir <i>et al.</i>, &ldquo;DeepGlobe 2018: A challenge to parse the Earth through satellite images,&rdquo; in <i>Proc. IEEE CVPR Workshops</i>, 2018, pp. 172&ndash;181.</li>
+  <li>E. W. Dijkstra, &ldquo;A note on two problems in connexion with graphs,&rdquo; <i>Numer. Math.</i>, vol. 1, pp. 269&ndash;271, 1959.</li>
+  <li>D. Luxen and C. Vetter, &ldquo;Real-time routing with OpenStreetMap data,&rdquo; in <i>Proc. 19th ACM SIGSPATIAL Int. Conf. Adv. Geogr. Inf. Syst.</i>, 2011, pp. 513&ndash;516.</li>
+  <li>F. Milletari, N. Navab, and S.-A. Ahmadi, &ldquo;V-Net: Fully convolutional neural networks for volumetric medical image segmentation,&rdquo; in <i>Proc. Int. Conf. 3D Vision (3DV)</i>, 2016, pp. 565&ndash;571.</li>
+  <li>I. Loshchilov and F. Hutter, &ldquo;Decoupled weight decay regularization,&rdquo; in <i>Proc. Int. Conf. Learn. Represent. (ICLR)</i>, 2019.</li>
+  <li>L. N. Smith and N. Topin, &ldquo;Super-convergence: Very fast training of neural networks using large learning rates,&rdquo; in <i>Proc. SPIE</i>, vol. 11006, 2019.</li>
+  <li>A. Paszke <i>et al.</i>, &ldquo;PyTorch: An imperative style, high-performance deep learning library,&rdquo; in <i>Adv. Neural Inf. Process. Syst. (NeurIPS)</i>, 2019, pp. 8024&ndash;8035.</li>
+  <li>B. S. Reddy and B. N. Chatterji, &ldquo;An FFT-based technique for translation, rotation, and scale-invariant image registration,&rdquo; <i>IEEE Trans. Image Process.</i>, vol. 5, no. 8, pp. 1266&ndash;1271, 1996.</li>
+  <li>A. A. Hagberg, D. A. Schult, and P. J. Swart, &ldquo;Exploring network structure, dynamics, and function using NetworkX,&rdquo; in <i>Proc. 7th Python in Science Conf. (SciPy)</i>, 2008, pp. 11&ndash;15.</li>
+  <li>&ldquo;Delays, debt, disputes: Inside the saga of Bengaluru&rsquo;s Ejipura flyover,&rdquo; <i>The News Minute</i>. [Online]. Available: https://www.thenewsminute.com/karnataka/delays-debt-disputes-inside-the-saga-of-bengalurus-ejipura-flyover</li>
+  <li>&ldquo;Life a struggle for Nakkhu flood victims as mud clogs streets,&rdquo; <i>The Kathmandu Post</i>, Oct. 4, 2024. [Online]. Available: https://kathmandupost.com/national/2024/10/04/life-a-struggle-for-nakkhu-flood-victims-as-mud-clogs-streets</li>
+</ol>
+
+</div>
+</body>
+</html>
