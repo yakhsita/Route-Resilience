@@ -1,4 +1,4 @@
-# Report build intermediates and the department template (holds other students' sample details)
-report/report_body.pdf
-report/cover_certificate.pdf
-report/cover_template_original.docx
+# Report build intermediates, and the department template (it holds other students' sample details)
+report_body.pdf
+cover_certificate.pdf
+cover_template_original.docx
